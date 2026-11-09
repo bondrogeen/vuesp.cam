@@ -1,0 +1,20 @@
+[
+  {
+    "id": "ports.4",
+    "name": "ports.4",
+    "type": "button",
+    "icon": "plug",
+    "args": ["ports.4.value", "ports.4"],
+    "set": "({ ...a, value: v, command: 2})",
+    "getTo": "v ? 'ON' : 'OFF'"
+  },
+  {
+    "id": "ports.5",
+    "name": "ports.5",
+    "type": "button",
+    "icon": "plug",
+    "args": ["ports.33.value", "ports.33"],
+    "set": "({ ...a, value: v, command: 2})",
+    "getTo": "v ? 'ON' : 'OFF'"
+  }
+]

@@ -1,0 +1,24 @@
+{
+  "$schema": "https://vuesp.ru/schema/vuesp-project.json",
+  "name": "vuesp.cam",
+  "summary": "ESP32-CAM with MJPEG streaming, snapshot capture and a local Vuesp web interface.",
+  "description": "## Vuesp Camera\n\nESP32-CAM device built on the Vuesp V4 template. The firmware streams MJPEG from `/stream`, captures single JPEG frames at `/capture` and serves the local Vue dashboard without a cloud dependency.\n\nThe camera runs in VGA mode with JPEG quality 12 and PSRAM frame buffers. The project also includes LittleFS for the web UI, ScriptRunner automation, Wi-Fi setup, OTA updates and recovery mode.",
+  "platforms": [
+    "ESP32"
+  ],
+  "tags": [
+    "camera",
+    "esp32-cam",
+    "mjpeg",
+    "video",
+    "esp32"
+  ],
+  "preset": "camera",
+  "createdWith": "vuesp-create@1.0.1",
+  "createdAt": "2026-11-09T00:47:34+03:00",
+  "template": {
+    "source": "local",
+    "ref": "local",
+    "commit": "8ebddcfc6f90135d6b2c1532c29eac0fd293f4ae"
+  }
+}
