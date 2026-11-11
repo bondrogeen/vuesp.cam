@@ -3,15 +3,8 @@
   "version": "4.0.0",
   "author": "bondrogeen",
   "description": "This is a Vue 3 web application for managing devices (e.g., IoT devices). The app interacts with devices via WebSockets, displays firmware and file system information, provides functions for uploading, deleting, and formatting files, and manages device services through a user-friendly interface.",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/bondrogeen/vuesp"
-  },
   "homepage": "https://vuesp.ru",
   "license": "MIT",
-  "bugs": {
-    "url": "https://github.com/bondrogeen/vuesp/issues"
-  },
   "type": "module",
   "engines": {
     "node": ">=20.0.0",
