@@ -6,7 +6,7 @@ import { KEYS } from '@/utils/const';
 import { useConnection } from '@/composables/useConnection';
 import { useLocale } from '@/composables/useLocale';
 
-import { VButton, VSelect } from 'vuesp-components/components';
+import { VButton, VSelect, VIcon, VCard } from 'vuesp-components/components';
 import { useTemplateRef } from 'vue';
 
 const { $t } = useLocale();
@@ -54,13 +54,13 @@ function captureFrame() {
       <v-select modelValue="2" :items="listMenu" @change="onMenu">
         <template #activator="{ on }">
           <v-button type="icon" @click="on.click">
-            <icon-ri-more-line class="rotate-90"></icon-ri-more-line>
+            <VIcon name="more" class="rotate-90"></VIcon>
           </v-button>
         </template>
       </v-select>
     </section>
 
-    <card-main title="Cam esp32">
+    <VCard title="Cam esp32" hover>
       <template #header>
         <div class="col-span-full">
           <v-button color="blue" size="sm" @click="captureFrame">📸</v-button>
@@ -70,6 +70,6 @@ function captureFrame() {
       <div class="flex justify-center">
         <img ref="img" :src="'/stream'" alt="ESP32-CAM Stream" />
       </div>
-    </card-main>
+    </VCard>
   </div>
 </template>

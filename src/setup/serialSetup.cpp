@@ -72,6 +72,9 @@ static void handleSerialLine(const String& raw) {
 
   if (command == "VUESP:PING") {
     Serial.println(F("@VUESP:PONG"));
+  } else if (command == "VUESP:INFO") {
+    Serial.printf("@VUESP:INFO:%s,%u,%08X,%s,%s\n", DEF_DEVICE_NAME, (unsigned)infoFS.board, (unsigned)infoFS.id,
+          WiFi.localIP().toString().c_str(), WiFi.softAPIP().toString().c_str());
   } else if (command == "VUESP:SCAN") {
     printWifiScan();
   } else if (command.startsWith("VUESP:SET\t")) {

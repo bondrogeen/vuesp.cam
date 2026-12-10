@@ -5,7 +5,7 @@
     "type": "button",
     "icon": "plug",
     "args": ["ports.4.value", "ports.4"],
-    "set": "({ ...a, value: v, command: 2})",
+    "set": "({ ...b, value: v, command: 2})",
     "getTo": "v ? 'ON' : 'OFF'"
   },
   {
@@ -14,7 +14,7 @@
     "type": "button",
     "icon": "plug",
     "args": ["ports.33.value", "ports.33"],
-    "set": "({ ...a, value: v, command: 2})",
+    "set": "({ ...b, value: v, command: 2})",
     "getTo": "v ? 'ON' : 'OFF'"
   }
 ]
