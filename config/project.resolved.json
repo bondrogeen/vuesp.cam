@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "project": {
+    "name": "vuesp.cam",
+    "board": "esp32",
+    "buildProfile": "standard",
+    "firmwareVersion": "6.8.2",
+    "deviceName": "vuesp.cam",
+    "defaultEnv": "esp32"
+  },
+  "features": {
+    "dashboard": true,
+    "discovery": true,
+    "ethernet": false,
+    "modbus": false,
+    "script": true,
+    "serial": false
+  },
+  "enabledModules": [
+    "dashboard",
+    "discovery",
+    "script"
+  ],
+  "firmware": {
+    "files": [
+      "src/discovery",
+      "src/runner"
+    ],
+    "srcFilter": "+<*> -<tests/*> -<modbus/*> -<serial/*>"
+  },
+  "web": {
+    "pages": {
+      "gpio": true,
+      "settings": true,
+      "storage": true
+    },
+    "menu": [
+      {
+        "name": "menu.home",
+        "icon": "home",
+        "path": "/"
+      },
+      {
+        "name": "menu.dashboard",
+        "icon": "dashboard",
+        "path": "/dashboard/"
+      },
+      {
+        "name": "menu.script",
+        "icon": "script",
+        "path": "/script/"
+      },
+      {
+        "name": "menu.settings",
+        "icon": "settings",
+        "path": "/device/settings/"
+      },
+      {
+        "name": "menu.fs",
+        "icon": "storage",
+        "path": "/device/storage/"
+      },
+      {
+        "name": "GPIO",
+        "icon": "gpio",
+        "path": "/device/gpio/"
+      }
+    ],
+    "servicePages": [
+      "settings",
+      "storage",
+      "gpio"
+    ],
+    "dashboardCards": [
+      "button",
+      "date",
+      "info"
+    ],
+    "locales": [
+      "ru",
+      "en"
+    ],
+    "disabledPages": [],
+    "droppedLocaleSections": [
+      "serial",
+      "modbus",
+      "eth"
+    ]
+  },
+  "warnings": []
+}

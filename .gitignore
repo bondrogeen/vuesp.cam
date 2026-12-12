@@ -22,8 +22,19 @@ dist/
 /firmware/*.bin
 /firmware/*.elf
 /data/
-/mklittlefs
+
+# Local architecture notes, not distributed with the firmware
+/docs/
+
+# Local agent instructions
+/AGENTS.md
+
+# Build artifacts that must not be committed
+*.tsbuildinfo
 src/tests/test_runner
+src/tests/test_bytecode
+src/tests/test_bytecode_pack
+src/tests/test_data
 
 # OS
 .DS_Store
@@ -39,6 +50,23 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
-# TypeScript build info
-*.tsbuildinfo
+# Local-only files
+vue/.env.screen
 
+# Accidental LK build chunks
+/lk5chunks/
+
+# Public demo build output
+/demo-dist/
+
+# Build artifacts
+/compile_commands.json
+
+# Project-local binaries
+/mklittlefs
+
+# Local agent instructions
+.opencode/
+
+# Local OpenSpec workspace
+openspec/

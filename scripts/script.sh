@@ -16,7 +16,10 @@ echo "outdir: $outdir"
 if [ "$1" = "build" ]
 then
     echo 'Building...'
-    
+
+    echo 'Generating project config...'
+    node ./scripts/generators/config.mjs
+
     # Run PlatformIO build and filesystem build
     ~/.platformio/penv/bin/pio run && \
     ~/.platformio/penv/bin/pio run --target buildfs
@@ -64,7 +67,7 @@ then
             cp -v "$platform_dir/littlefs.bin" "./firmware/$platform/"
             
             echo "✅ $platform copied successfully"
-            ((copied_count++))
+            copied_count=$((copied_count + 1))
         else
             echo "⚠️  $platform files not found, skipping..."
         fi

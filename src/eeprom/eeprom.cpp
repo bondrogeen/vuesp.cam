@@ -1,10 +1,5 @@
 #include "./eeprom.h"
 
-#include <stddef.h>
-
-static_assert(sizeof(Settings) <= 256, "Settings must fit EEPROM");
-static_assert(offsetof(Settings, version) == 4, "Settings.version offset changed");
-
 void initEEprom() {
   EEPROM.begin(256);
 }
@@ -19,14 +14,18 @@ void loadConfig(Settings& settings, uint32_t id) {
   EEPROM.get(CONFIG_START + 4, version);
   if (version == SETTINGS_VERSION) {
     EEPROM.get(CONFIG_START, settings);
-    settings.wifiSsid[sizeof(settings.wifiSsid) - 1] = '\0';
-    settings.wifiPass[sizeof(settings.wifiPass) - 1] = '\0';
-    settings.authLogin[sizeof(settings.authLogin) - 1] = '\0';
-    settings.authPass[sizeof(settings.authPass) - 1] = '\0';
+    // Older builds stored the AP name in the STA SSID, which made AP+STA
+    // reconnect to itself. Clear only that exact value.
+    char nameDevice[32];
+    snprintf(nameDevice, sizeof(nameDevice), "%s%02X", DEF_DEVICE_NAME, id);
+    if (strcmp(settings.wifiSsid, nameDevice) == 0) {
+      settings.wifiSsid[0] = 0;
+      saveSettings(settings);
+    }
   } else {
-    char nameDevice[20];
-    sprintf(nameDevice, "%s%02X", DEF_DEVICE_NAME, id);
-    strcpy(settings.wifiSsid, nameDevice);
+    // Keep the STA SSID empty: the setup AP uses the device name.
+    (void)id;
+    settings.wifiSsid[0] = 0;
     settings.version = SETTINGS_VERSION;
     saveSettings(settings);
   }

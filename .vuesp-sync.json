@@ -8,7 +8,11 @@
   ],
   "exclude": [
     "vue/package.json",
-    "vue/src/generated"
+    "vue/src/generated",
+    "vue/src/pages/index.vue",
+    "vue/src/lib/script/examples.ts",
+    "vue/src/pages/dashboard/index.vue",
+    "vue/src/components/camera"
   ],
-  "commit": "8ebddcfc6f90135d6b2c1532c29eac0fd293f4ae"
+  "commit": "fdeb7a109ca221938aab2e36a22c15303251c6f7"
 }

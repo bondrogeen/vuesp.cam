@@ -1,28 +1,20 @@
-import type { INotification, IDashboardItem, IMenuItem, IDialog, IPackage, ISuggestion } from 'vuesp-components/types';
-import type {
-  IMessageInfo,
-  IMessageProgress,
-  IMessagePort,
-  IMessageMessage,
-  IMessageDallas,
-  IMessageDiscovery,
-  IMessageDevice,
-} from './protocol';
+import type { IDashboardItem, IDialog, IMenuItem, INotification, IPackage, ISuggestion } from 'vuesp-components/types';
+import type { IDallas, IDevice, IDiscovery, IEvent, IInfo, IBuffer, IMessage, IModbus, IModbusProfile, IModbusRaw, IPort, IProgress, ISerialPort, ISettings, ICamera, TKey } from '@/generated/protocol';
+import type { IScriptConstants } from 'vuesp-components/script/core';
 
-import type { TTypeMessage, IMyMessageSettings } from './custom';
+export type { TMessage } from '@/generated/protocol';
 
-export type * from './custom';
+export type TSend = (key: TKey | number, object?: object) => void;
 
-type TypeMessageMap = { [K in TTypeMessage['key']]: Extract<TTypeMessage, { key: K }>['object'] };
 
-export type TTypeSend = <K extends keyof TypeMessageMap>(key: K, object?: TypeMessageMap[K]) => void;
-
-// ======== IWebSocketStore ===========
+import type { IModbusMap } from 'vuesp-components/device';
 
 export interface IAppStore {
+  modbusMap: IModbusMap | null;
   menu: IMenuItem[];
   dashboard: IDashboardItem[];
   suggestions: ISuggestion[];
+  constants: IScriptConstants;
   theme: string;
   dialog: IDialog;
   dialogInfo: boolean;
@@ -30,7 +22,6 @@ export interface IAppStore {
   notifications: INotification[];
 }
 
-// ======== IWebSocket ===========
 
 export interface IWebSocket {
   socket: WebSocket | null;
@@ -40,20 +31,40 @@ export interface IWebSocket {
   infoLoaded: boolean;
 }
 
-// ======== IWebSocketStore ===========
 
 export interface IWebSocketStore {
-  settings: IMyMessageSettings;
+  settings: ISettings;
   main: IStateMain;
-  progress: IMessageProgress;
-  message: IMessageMessage;
+  progress: IProgress;
+  message: IMessage;
+}
+
+export interface IModbusVarView {
+  id: string;
+  name: string;
+  type: number;
+  unit: string;
+  decimals: number;
+  value: number;
+  text: string;
+  quality: number;
+  updated: number;
 }
 
 export interface IStateMain {
-  dallas: Record<string, IMessageDallas>;
-  discovery: Record<string, IMessageDiscovery>;
-  info: IMessageInfo;
-  ports: Record<string, IMessagePort>;
-  device: IMessageDevice;
-  slots: Record<number, IMessageMessage>;
+  dallas: Record<string, IDallas>;
+  discovery: Record<string, IDiscovery>;
+  info: IInfo;
+  ports: Record<string, IPort>;
+  device: IDevice;
+  camera: ICamera;
+  serialport: ISerialPort;
+  buffer: IBuffer;
+  event: IEvent;
+  modbus: IModbus;
+  modbusProfile: IModbusProfile;
+  modbusRaw: IModbusRaw;
+  vars: Record<string, IModbusVarView>;
+  bank: Record<number, number>;
+  slots: Record<number, IMessage>;
 }

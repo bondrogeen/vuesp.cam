@@ -1,20 +1,44 @@
 [
   {
-    "id": "ports.4",
-    "name": "ports.4",
+    "id": "flash",
+    "name": "flash",
     "type": "button",
-    "icon": "plug",
+    "icon": "sun",
     "args": ["ports.4.value", "ports.4"],
-    "set": "({ ...b, value: v, command: 2})",
+    "set": "({ ...b, value: v, command: CMD.SET})",
     "getTo": "v ? 'ON' : 'OFF'"
   },
   {
-    "id": "ports.5",
-    "name": "ports.5",
-    "type": "button",
-    "icon": "plug",
-    "args": ["ports.33.value", "ports.33"],
-    "set": "({ ...b, value: v, command: 2})",
-    "getTo": "v ? 'ON' : 'OFF'"
+    "id": "device.now",
+    "name": "now",
+    "type": "date",
+    "icon": "timer",
+    "args": ["device.now", "device"],
+    "set": "({ ...b, now: v, command: CMD.SET})",
+    "getTo": "new Date(v * 1000).toLocaleDateString()"
+  },
+  {
+    "id": "info.uptime",
+    "name": "uptime",
+    "type": "info",
+    "icon": "timer",
+    "args": ["info.uptime", "info"],
+    "getTo": "`${Math.floor(v / 3600)}h ${Math.floor((v % 3600) / 60)}m`"
+  },
+  {
+    "id": "info.freeHeap",
+    "name": "heap",
+    "type": "info",
+    "icon": "chip",
+    "args": ["info.freeHeap", "info"],
+    "getTo": "`${(v / 1024).toFixed(0)} KB`"
+  },
+  {
+    "id": "info.clients",
+    "name": "clients",
+    "type": "info",
+    "icon": "wifi",
+    "args": ["info.clients", "info"],
+    "getTo": "v"
   }
 ]

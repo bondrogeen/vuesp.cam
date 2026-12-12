@@ -1,14 +1,14 @@
 import { nextTick, ref, useTemplateRef, watch, type Ref } from 'vue';
 import { timeUtcToString } from 'vuesp-components/helpers';
-import type { IMessageMessage } from '@/types/protocol';
+import type { IMessage } from '@/types';
 
-interface ILog {
+export interface ILog {
   time: string;
   type: number;
   text: string;
 }
 
-export const useLogs = (message: Ref<IMessageMessage, IMessageMessage>) => {
+export const useLogs = (message: Ref<IMessage, IMessage>) => {
   const logs = ref<ILog[]>([]);
   const isHover = ref(false);
   const container = useTemplateRef<HTMLDivElement>('container');
