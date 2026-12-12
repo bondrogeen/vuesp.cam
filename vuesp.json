@@ -6,7 +6,6 @@
   "summary": "AI-Thinker ESP32-CAM with MJPEG streaming, JPEG snapshots and the local Vuesp web UI.",
   "description": "## Vuesp CAM\n\nESP32-CAM на базе шаблона Vuesp 6.8: поток MJPEG `/stream`, одиночный снимок JPEG `/capture`, OV2640 в режиме QVGA 320×240, JPEG q12 и три буфера кадров в PSRAM. Камера занимает почти все GPIO, поэтому доступны только GPIO2, 4 (вспышка), 13 и 14; линии камеры, UART, PSRAM и strapping-пины показаны служебными.\n\nВеб-интерфейс локальный: главная страница с окном камеры, dashboard с кнопкой вспышки и управлением камерой, ScriptRunner, настройки, файловая система, GPIO, OTA и recovery. Прошивка собирается в PlatformIO env `esp32`.",
   "descriptionEn": "## Vuesp CAM\n\nAI-Thinker ESP32-CAM built on the Vuesp 6.8 template: MJPEG stream at `/stream`, single JPEG snapshot at `/capture`, OV2640 in QVGA 320×240, JPEG q12 and three frame buffers in PSRAM. The camera uses almost every GPIO, so only GPIO2, GPIO4 (flash), GPIO13 and GPIO14 are available; camera lines, UART, PSRAM and strapping pins are shown as service ports.\n\nThe web UI is local: a home page with the camera view, a dashboard with a flash button and camera controls, ScriptRunner, settings, file system, GPIO, OTA and recovery. The firmware builds in PlatformIO env `esp32`.",
-  "logo": "github/images/logo.webp",
   "screenshots": [
     "github/images/screen/dashboard.webp",
     "github/images/screen/settings.webp"
@@ -30,8 +29,5 @@
     "docs": "https://github.com/bondrogeen/vuesp.cam/blob/HEAD/DOCS.md"
   },
   "license": "MIT",
-  "template": {
-    "source": "github:bondrogeen/vuesp",
-    "commit": "fdeb7a109ca221938aab2e36a22c15303251c6f7"
-  }
+  "ownerVerify": "vuesp-verify-3d70d94629aab986dc96974d6504b549"
 }
