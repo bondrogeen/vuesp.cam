@@ -22,6 +22,7 @@ declare module 'vue' {
     ServiceSerial: typeof import('./src/components/service/ServiceSerial.vue')['default']
     ServiceSettings: typeof import('./src/components/service/ServiceSettings.vue')['default']
     ServiceStorage: typeof import('./src/components/service/ServiceStorage.vue')['default']
+    ServiceStorageSD: typeof import('./src/components/service/ServiceStorageSD.vue')['default']
     VIcons: typeof import('./src/components/ui/icons/VIcons.vue')['default']
   }
 }

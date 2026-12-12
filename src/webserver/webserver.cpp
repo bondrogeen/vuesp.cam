@@ -2,6 +2,8 @@
 
 #include "../const/features.h"
 #include "../device/camera.h"
+#include "../sd/sd.h"
+#include <SD_MMC.h>
 #if VUESP_SCRIPT
 #include "../runner/bytecode/BytecodeService.h"
 #include "../runner/bytecode/BytecodePack.h"
@@ -573,6 +575,190 @@ static void onBytecodeList(AsyncWebServerRequest* request) {
 }
 #endif
 
+
+static String sdNormalizePath(const String& input) {
+  String path = input;
+  if (!path.length()) path = "/";
+  if (!path.startsWith("/")) path = "/" + path;
+  while (path.length() > 1 && path.endsWith("/")) path.remove(path.length() - 1);
+  return path;
+}
+
+static String sdJsonEscape(const String& input) {
+  String out;
+  for (size_t i = 0; i < input.length(); i++) {
+    const char c = input[i];
+    if (c == '"' || c == '\\') out += '\\';
+    if ((uint8_t)c < 0x20) {
+      out += ' ';
+    } else {
+      out += c;
+    }
+  }
+  return out;
+}
+
+static void ensureSdDir(const String& path) {
+  int index = 1;
+  while ((index = path.indexOf('/', index)) >= 0) {
+    const String dir = path.substring(0, index);
+    if (dir.length() && !SD_MMC.exists(dir)) SD_MMC.mkdir(dir);
+    index++;
+  }
+}
+
+static void onSdList(AsyncWebServerRequest* request) {
+  if (!sdReady) {
+    request->send(200, "application/json", "[]");
+    return;
+  }
+  const String path = sdNormalizePath(request->hasParam("path") ? request->getParam("path")->value() : "/");
+  File dir = SD_MMC.open(path);
+  if (!dir || !dir.isDirectory()) {
+    if (dir) dir.close();
+    request->send(200, "application/json", "[]");
+    return;
+  }
+  AsyncResponseStream* response = request->beginResponseStream("application/json");
+  response->print("[");
+  bool first = true;
+  File entry = dir.openNextFile();
+  while (entry) {
+    String name = entry.name();
+    const int slash = name.lastIndexOf('/');
+    if (slash >= 0) name = name.substring(slash + 1);
+    if (!first) response->print(",");
+    first = false;
+    response->printf("{\"name\":\"%s\",\"size\":%u,\"isDir\":%s,\"isFile\":%s}",
+                     sdJsonEscape(name).c_str(), (unsigned)entry.size(),
+                     entry.isDirectory() ? "true" : "false",
+                     entry.isDirectory() ? "false" : "true");
+    entry.close();
+    entry = dir.openNextFile();
+  }
+  dir.close();
+  response->print("]");
+  request->send(response);
+}
+
+static void onReqSd(AsyncWebServerRequest* request) {
+  const uint8_t method = request->method();
+  if (request->hasParam("file")) {
+    const String path = sdNormalizePath(request->getParam("file")->value());
+    if (method == HTTP_GET && SD_MMC.exists(path)) {
+      return request->send(SD_MMC, path, String(), true);
+    }
+    if (method == HTTP_DELETE && SD_MMC.exists(path)) {
+      File entry = SD_MMC.open(path);
+      const bool isDir = entry && entry.isDirectory();
+      if (entry) entry.close();
+      const bool removed = isDir ? SD_MMC.rmdir(path) : SD_MMC.remove(path);
+      return request->send(200, RES_TYPE_JSON, status(removed ? 1 : 0));
+    }
+  }
+  if (method == HTTP_POST) return request->send(200, RES_TYPE_JSON, status(1));
+  request->send(404, RES_TYPE_JSON, status(0));
+}
+
+static void onSdUpload(AsyncWebServerRequest* request, String filename, size_t index, uint8_t* data, size_t len, bool final) {
+  progress.size += len;
+  progress.status = !index ? 1 : 2;
+
+  if (!index) {
+    progress.size = 0;
+    progress.length = request->contentLength();
+    const String path = sdNormalizePath(filename);
+    ensureSdDir(path);
+    if (request->_tempFile) request->_tempFile.close();
+    request->_tempFile = SD_MMC.open(path, "w");
+    if (!request->_tempFile) {
+      request->send(500, RES_TYPE_JSON, status(0));
+      return;
+    }
+  }
+  if (len && request->_tempFile) request->_tempFile.write(data, len);
+  if (final && request->_tempFile) request->_tempFile.close();
+  sendProgress(final);
+}
+
+static void ensureFsDir(fs::FS& volume, const String& dir) {
+  if (!dir.length() || dir == "/") return;
+  int index = 1;
+  while ((index = dir.indexOf('/', index)) >= 0) {
+    const String sub = dir.substring(0, index);
+    if (sub.length() && !volume.exists(sub)) volume.mkdir(sub);
+    index++;
+  }
+  if (!volume.exists(dir)) volume.mkdir(dir);
+}
+
+static bool copyTree(fs::FS& source, fs::FS& target, const String& srcPath, const String& destDir) {
+  File entry = source.open(srcPath, "r");
+  if (!entry) return false;
+
+  String base = srcPath.substring(srcPath.lastIndexOf('/') + 1);
+  String dest = destDir;
+  if (!dest.endsWith("/")) dest += "/";
+  dest += base;
+
+  if (entry.isDirectory()) {
+    if (!target.exists(dest)) target.mkdir(dest);
+    bool ok = true;
+    File child = entry.openNextFile();
+    while (child) {
+      String childPath = srcPath;
+      if (!childPath.endsWith("/")) childPath += "/";
+      childPath += child.name();
+      if (!copyTree(source, target, childPath, dest)) ok = false;
+      child.close();
+      child = entry.openNextFile();
+    }
+    entry.close();
+    return ok;
+  }
+
+  const int slash = dest.lastIndexOf('/');
+  ensureFsDir(target, slash > 0 ? dest.substring(0, slash) : String("/"));
+  File out = target.open(dest, "w");
+  if (!out) {
+    entry.close();
+    return false;
+  }
+  uint8_t buffer[512];
+  while (entry.available()) {
+    const size_t got = entry.read(buffer, sizeof(buffer));
+    if (!got) break;
+    if (out.write(buffer, got) != got) {
+      out.close();
+      entry.close();
+      return false;
+    }
+  }
+  out.close();
+  entry.close();
+  return true;
+}
+
+static void onCopyFile(AsyncWebServerRequest* request) {
+  if (!request->hasParam("from") || !request->hasParam("to") || !request->hasParam("file") ||
+      !request->hasParam("dir")) {
+    return request->send(400, RES_TYPE_JSON, status(0));
+  }
+  const String from = request->getParam("from")->value();
+  const String to = request->getParam("to")->value();
+  if (from == to) return request->send(400, RES_TYPE_JSON, status(0));
+
+  const String file = sdNormalizePath(request->getParam("file")->value());
+  const String dir = sdNormalizePath(request->getParam("dir")->value());
+  bool ok = false;
+  if (from == "fs" && to == "sd") {
+    if (sdReady) ok = copyTree(LittleFS, SD_MMC, file, dir);
+  } else if (from == "sd" && to == "fs") {
+    if (sdReady) ok = copyTree(SD_MMC, LittleFS, file, dir);
+  }
+  request->send(200, RES_TYPE_JSON, status(ok ? 1 : 0));
+}
+
 void setupServer() {
 
   ws.onEvent(onWsEvent);
@@ -585,6 +771,9 @@ void setupServer() {
   server.serveStatic("/", LittleFS, "/www/").setCacheControl("no-store");
 
   server.on("/fs", HTTP_ANY, onReqUpload, onUpload);
+  server.on("/sd/list", HTTP_GET, onSdList);
+  server.on("/sd", HTTP_ANY, onReqSd, onSdUpload);
+  server.on("/copy", HTTP_ANY, onCopyFile);
   server.on("/update", HTTP_POST, onReqUpdate, onUpdate);
   server.on("/recovery", HTTP_GET, onRecovery);
 

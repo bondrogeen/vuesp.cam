@@ -3,6 +3,7 @@
 #include "./diag/bootlog.h"
 #include "./diag/diag.h"
 #include "./device/camera.h"
+#include "./sd/sd.h"
 #include "./device/device.h"
 #if VUESP_DISCOVERY
 #include "./discovery/discovery.h"
@@ -64,6 +65,7 @@ void setupDelay() {
   setupGPIO();
   setupDevice();
   setupCamera();
+  setupSD();
 #if VUESP_MODBUS
   setupModbus();
 #endif
@@ -103,6 +105,7 @@ void loop() {
     loopGPIO(now);
     loopDevice(now);
     loopCamera(now);
+    loopSD(now);
 #if VUESP_MODBUS
     loopModbus(now);
 #endif

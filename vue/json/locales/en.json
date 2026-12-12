@@ -410,5 +410,8 @@
     "error": "Failed to apply",
     "experimental": "VGA and above may drop frames on this board.",
     "reset": "Reset"
-  }
+  },
+  "sdCard": "SD card",
+  "sdDelete": "Delete “{name}” from the SD card?",
+  "copyError": "Copy failed"
 }

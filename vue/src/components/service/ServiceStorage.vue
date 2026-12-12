@@ -11,6 +11,8 @@ import { useConnection } from '@/composables/useConnection';
 import { useLocale } from '@/composables/useLocale';
 
 import { VIcon, VFile, VCard } from 'vuesp-components/components';
+import ServiceStorageSD from '@/components/service/ServiceStorageSD.vue';
+import { STORAGE_DRAG_MIME, copyStorage, reloadStorages, onStorageReload, type IStorageDrag } from '@/composables/useStorageTransfer';
 
 const { $t } = useLocale();
 
@@ -25,6 +27,7 @@ const listMenu: IListItem<number>[] = [
 ];
 
 const isLoading = ref(false);
+const dragOver = ref(false);
 const path = ref(['root']);
 const files: Ref<IFiles[]> = ref([]);
 const fullPath = computed(() => `${path.value.join('/').replace('root', '')}/`);
@@ -49,6 +52,39 @@ const onUpdate = () => {
 };
 
 const { fileName, createLink, onDelete, onUpload, onFormat, onClickUpload } = useFiles(fullPath, onUpdate);
+
+const onStorageDragStart = (event: DragEvent, name: string, isDir: boolean) => {
+  const drag: IStorageDrag = { source: 'fs', path: fileName(name), name, isDir };
+  event.dataTransfer?.setData(STORAGE_DRAG_MIME, JSON.stringify(drag));
+  if (event.dataTransfer) event.dataTransfer.effectAllowed = 'copy';
+};
+
+const onStorageDragOver = (event: DragEvent) => {
+  event.preventDefault();
+  if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
+  dragOver.value = true;
+};
+
+const onStorageDrop = async (event: DragEvent) => {
+  dragOver.value = false;
+  const raw = event.dataTransfer?.getData(STORAGE_DRAG_MIME);
+  if (!raw) return;
+  let drag: IStorageDrag;
+  try {
+    drag = JSON.parse(raw) as IStorageDrag;
+  } catch {
+    return;
+  }
+  if (drag.source === 'fs') return;
+  const ok = await copyStorage(drag, { source: 'fs', dir: fullPath.value });
+  if (ok) {
+    reloadStorages();
+  } else {
+    onDialog({ value: true, message: $t('copyError') });
+  }
+};
+
+onStorageReload(onUpdate);
 
 const onPrev = (index: number) => {
   if (path.value.length > index + 1) {
@@ -95,7 +131,13 @@ watchEffect(() => {
 </script>
 
 <template>
-  <div class="grid grid-cols-1 xl:grid-cols-2">
+  <div
+    class="relative grid grid-cols-1 gap-4 rounded-xl transition-shadow xl:grid-cols-2"
+    :class="dragOver ? 'ring-2 ring-cyan-400/70' : ''"
+    @dragover="onStorageDragOver"
+    @dragleave="dragOver = false"
+    @drop.prevent="onStorageDrop"
+  >
     <VCard :title="$t('fb')" hover>
       <div class="px-4 pb-2 flex items-center">
         <div class="flex gap-2 items-center font-bold flex-auto">
@@ -118,7 +160,7 @@ watchEffect(() => {
         <v-loader v-if="isLoading" class="absolute top-1/2 left-1/2 text-cyan-main" />
 
         <v-list v-slot="{ item: { name, size, isDir, isFile } }" :items="sortFiles">
-          <div class="flex items-center flex-auto" @click="onNext(Boolean(isDir), name)">
+          <div class="flex items-center flex-auto" draggable="true" @click="onNext(Boolean(isDir), name)" @dragstart="onStorageDragStart($event, name, Boolean(isDir))">
             <div class="mr-4 text-gray-main">
               <VIcon name="folder" v-if="isDir" class="size-4"></VIcon>
               <VIcon name="file" v-else class="size-4"></VIcon>
@@ -141,6 +183,8 @@ watchEffect(() => {
         </v-list>
       </div>
     </VCard>
+
+    <ServiceStorageSD />
 
     <Teleport to="#device-slot">
       <v-select :items="mainMenu" @change="onEventService">
