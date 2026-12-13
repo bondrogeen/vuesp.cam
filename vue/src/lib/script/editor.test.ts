@@ -167,11 +167,6 @@ test('nested ds inside udp selects the right argument provider', () => {
   assert.ok(result.items.some((item) => item.kind === 'sensor'));
 });
 
-test('ds helpers and count are suggested from the manifest', () => {
-  assert.ok(labels('dsC').includes('dsCount'));
-  assert.ok(labels('ds').includes('ds'));
-});
-
 test('udpData is suggested and old helpers are gone', () => {
   assert.ok(labels('udpD').includes('udpData'));
   assert.ok(!labels('udpT').includes('udpText'));

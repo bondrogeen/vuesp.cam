@@ -4,7 +4,10 @@
     "name": "flash",
     "type": "button",
     "icon": "sun",
-    "args": ["ports.4.value", "ports.4"],
+    "args": [
+      "ports.4.value",
+      "ports.4"
+    ],
     "set": "({ ...b, value: v, command: CMD.SET})",
     "getTo": "v ? 'ON' : 'OFF'"
   },
@@ -13,7 +16,10 @@
     "name": "now",
     "type": "date",
     "icon": "timer",
-    "args": ["device.now", "device"],
+    "args": [
+      "device.now",
+      "device"
+    ],
     "set": "({ ...b, now: v, command: CMD.SET})",
     "getTo": "new Date(v * 1000).toLocaleDateString()"
   },
@@ -22,7 +28,10 @@
     "name": "uptime",
     "type": "info",
     "icon": "timer",
-    "args": ["info.uptime", "info"],
+    "args": [
+      "info.uptime",
+      "info"
+    ],
     "getTo": "`${Math.floor(v / 3600)}h ${Math.floor((v % 3600) / 60)}m`"
   },
   {
@@ -30,7 +39,10 @@
     "name": "heap",
     "type": "info",
     "icon": "chip",
-    "args": ["info.freeHeap", "info"],
+    "args": [
+      "info.freeHeap",
+      "info"
+    ],
     "getTo": "`${(v / 1024).toFixed(0)} KB`"
   },
   {
@@ -38,7 +50,21 @@
     "name": "clients",
     "type": "info",
     "icon": "wifi",
-    "args": ["info.clients", "info"],
+    "args": [
+      "info.clients",
+      "info"
+    ],
     "getTo": "v"
+  },
+  {
+    "id": "device.sdFree",
+    "name": "SD",
+    "type": "info",
+    "icon": "storage",
+    "args": [
+      "device.sdFree",
+      "device"
+    ],
+    "getTo": "`${(v/1073741824).toFixed(2)} / ${(b.sdTotal/1073741824).toFixed(2)} GB`"
   }
 ]

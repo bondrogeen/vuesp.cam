@@ -2,10 +2,17 @@
 
 #include <Arduino.h>
 
+#include <SD_MMC.h>
+
 #include "esp_camera.h"
 
 #include "../config/ConfigStore.h"
+#include "../const/features.h"
 #include "../gpio/gpio.h"
+#include "../sd/sd.h"
+#if VUESP_SCRIPT
+#include "../runner/bytecode/BytecodeService.h"
+#endif
 
 void wsSendAll(uint8_t* message, size_t len);
 
@@ -74,7 +81,12 @@ static const char* kCameraKey = "camera";
 static const uint16_t kCameraVersion = 3;
 
 static void applyCameraSettings(bool full = true);
+static uint8_t activeResolution = 4;
+static void resetStreamState();
 static bool applyResolution(uint8_t resolution);
+#if VUESP_SCRIPT
+static bool photoHandler(uint8_t paramCount, const Value* params, Value& result, void* userData);
+#endif
 void loopCamera(uint32_t now);
 static void resetStreamState();
 
@@ -277,20 +289,29 @@ static esp_err_t cameraInit(framesize_t frameSize) {
   config.pin_sccb_scl = SIOC_GPIO_NUM;
   config.pin_pwdn = PWDN_GPIO_NUM;
   config.pin_reset = RESET_GPIO_NUM;
-  // This AI-Thinker module drops DVP frames at 20 MHz. 5 MHz is stable.
-  config.xclk_freq_hz = 20000000;
+  // This AI-Thinker module drops DVP frames at 20 MHz; 10 MHz keeps UXGA
+  // stable enough for snapshots and the MJPEG stream.
+  config.xclk_freq_hz = 10000000;
   config.pixel_format = PIXFORMAT_JPEG;
   config.frame_size = frameSize;
   config.jpeg_quality = 12;
   config.fb_location = CAMERA_FB_IN_PSRAM;
-  config.fb_count = 3;
+  // JPEG buffers are allocated for the largest frame; smaller resolutions are
+  // switched later without reallocating. Three UXGA buffers are too much for
+  // 4 MB PSRAM, two are enough for capture and the MJPEG stream.
+  config.fb_count = 2;
   return esp_camera_init(&config);
 }
 
 static bool drainCameraFrames(uint8_t count) {
   for (uint8_t i = 0; i < count; i++) {
-    camera_fb_t* fb = esp_camera_fb_get();
-    if (!fb) return false;
+    camera_fb_t* fb = nullptr;
+    // Higher resolutions need time for the first frame after set_framesize().
+    for (uint8_t attempt = 0; attempt < 15 && fb == nullptr; attempt++) {
+      fb = esp_camera_fb_get();
+      if (fb == nullptr) delay(30);
+    }
+    if (fb == nullptr) return false;
     esp_camera_fb_return(fb);
   }
   return true;
@@ -300,7 +321,49 @@ static bool applyResolution(uint8_t resolution) {
   sensor_t* sensor = esp_camera_sensor_get();
   if (!sensor) return false;
   if (sensor->set_framesize(sensor, cameraFrameSize(resolution)) != 0) return false;
-  return drainCameraFrames(3);
+  if (!drainCameraFrames(3)) return false;
+  activeResolution = resolution;
+  return true;
+}
+
+static bool switchCaptureResolution(uint8_t resolution) {
+  if (resolution == activeResolution) return true;
+  resetStreamState();
+  return applyResolution(resolution);
+}
+
+static void restoreCaptureResolution(uint8_t resolution) {
+  if (resolution == activeResolution) return;
+  resetStreamState();
+  applyResolution(resolution);
+}
+
+static uint32_t lastRecoveryAt = 0;
+
+static bool recoverCamera() {
+  const uint32_t now = millis();
+  if (now - lastRecoveryAt < 5000) return false;
+  lastRecoveryAt = now;
+
+  esp_camera_deinit();
+  cameraOk = false;
+  esp_err_t err = cameraInit(FRAMESIZE_SVGA);
+  if (err != ESP_OK) err = cameraInit(FRAMESIZE_SVGA);
+  if (err != ESP_OK) return false;
+
+  cameraOk = true;
+  activeResolution = 4;
+  psramOk = psramFound();
+  applyCameraSettings(false);
+  if (!applyResolution(camConfig.resolution)) camConfig.resolution = 4;
+  return true;
+}
+
+static uint8_t requestedResolution(AsyncWebServerRequest* request, uint8_t fallback) {
+  if (!request->hasParam("resolution")) return fallback;
+  const long value = request->getParam("resolution")->value().toInt();
+  if (value < 0 || value > 7) return 0xFF;
+  return (uint8_t)value;
 }
 
 static void refreshSensorInfo() {
@@ -319,7 +382,7 @@ static uint32_t warmApplyAt = 0;
 
 bool setupCamera() {
   loadCameraSettings();
-  esp_err_t err = cameraInit(FRAMESIZE_QVGA);
+  esp_err_t err = cameraInit(FRAMESIZE_SVGA);
   cameraError = (int)err;
   if (err != ESP_OK) {
     cameraOk = false;
@@ -327,6 +390,7 @@ bool setupCamera() {
     return false;
   }
   cameraOk = true;
+  activeResolution = 4;
   psramOk = psramFound();
   applyCameraSettings(false);
   pendingResolution = camConfig.resolution;
@@ -334,6 +398,9 @@ bool setupCamera() {
   pendingWarmApply = true;
   warmApplyAt = 0;
   refreshSensorInfo();
+#if VUESP_SCRIPT
+  bytecodeService.vm().registerFunction(16, photoHandler);
+#endif
   Serial.printf("[camera] ready, pid=0x%02x ver=0x%02x\n", (unsigned)sensorPid, (unsigned)cameraVer);
   return true;
 }
@@ -375,8 +442,22 @@ void onCameraCapture(AsyncWebServerRequest* request) {
     return;
   }
 
+  const uint8_t requested = requestedResolution(request, activeResolution);
+  if (requested > 7) {
+    request->send(400, "text/plain", "Invalid resolution");
+    return;
+  }
+  const uint8_t previous = activeResolution;
+  if (!switchCaptureResolution(requested)) {
+    restoreCaptureResolution(previous);
+    request->send(500, "text/plain", "Resolution is not supported");
+    return;
+  }
+
   camera_fb_t* fb = esp_camera_fb_get();
+  if (fb == nullptr && recoverCamera()) fb = esp_camera_fb_get();
   if (fb == nullptr) {
+    restoreCaptureResolution(previous);
     request->send(500, "text/plain", "Camera capture failed");
     return;
   }
@@ -391,6 +472,7 @@ void onCameraCapture(AsyncWebServerRequest* request) {
   memcpy(buf, fb->buf, fb->len);
   const size_t len = fb->len;
   esp_camera_fb_return(fb);
+  restoreCaptureResolution(previous);
 
   AsyncWebServerResponse* response = request->beginResponse(200, "image/jpeg", buf, len);
   response->addHeader("Connection", "close");
@@ -398,6 +480,112 @@ void onCameraCapture(AsyncWebServerRequest* request) {
   request->onDisconnect([buf]() { free(buf); });
   request->send(response);
 }
+
+static String nextPhotoPath() {
+  if (!SD_MMC.exists("/photos")) SD_MMC.mkdir("/photos");
+
+  uint32_t next = 1;
+  File dir = SD_MMC.open("/photos");
+  if (dir && dir.isDirectory()) {
+    File entry = dir.openNextFile();
+    while (entry) {
+      String name = entry.name();
+      const int slash = name.lastIndexOf('/');
+      if (slash >= 0) name = name.substring(slash + 1);
+      // Only the firmware naming scheme photo-00001.jpg is counted; the UI
+      // writes timestamped names and must not affect the sequence.
+      if (name.startsWith("photo-") && name.endsWith(".jpg") && name.length() == 15) {
+        const uint32_t value = name.substring(6, 11).toInt();
+        if (value >= next) next = value + 1;
+      }
+      entry.close();
+      entry = dir.openNextFile();
+    }
+    dir.close();
+  }
+
+  char path[40];
+  snprintf(path, sizeof(path), "/photos/photo-%05lu.jpg", (unsigned long)next);
+  return String(path);
+}
+
+static bool savePhotoFrame(String& path, size_t& size, uint8_t resolution) {
+  if (!cameraOk) return false;
+  if (!sdReady) setupSD();
+  if (!sdReady) return false;
+
+  const uint8_t previous = activeResolution;
+  if (!switchCaptureResolution(resolution)) {
+    restoreCaptureResolution(previous);
+    return false;
+  }
+
+  camera_fb_t* fb = esp_camera_fb_get();
+  if (fb == nullptr && recoverCamera()) {
+    switchCaptureResolution(resolution);
+    fb = esp_camera_fb_get();
+  }
+  if (fb == nullptr) {
+    restoreCaptureResolution(previous);
+    return false;
+  }
+
+  path = nextPhotoPath();
+  File file = SD_MMC.open(path, "w");
+  if (!file) {
+    esp_camera_fb_return(fb);
+    restoreCaptureResolution(previous);
+    return false;
+  }
+
+  size = fb->len;
+  const size_t written = file.write(fb->buf, size);
+  file.close();
+  esp_camera_fb_return(fb);
+  restoreCaptureResolution(previous);
+  if (written == size) sdRememberPhoto(path);
+  return written == size;
+}
+
+void onCameraSave(AsyncWebServerRequest* request) {
+  const uint8_t requested = requestedResolution(request, activeResolution);
+  if (requested > 7) {
+    request->send(400, "application/json", "{\"state\":false,\"error\":\"resolution\"}");
+    return;
+  }
+
+  String path;
+  size_t size = 0;
+  if (!savePhotoFrame(path, size, requested)) {
+    request->send(500, "application/json", "{\"state\":false}");
+    return;
+  }
+
+  String body = "{\"state\":true,\"path\":\"" + path + "\",\"size\":" + String((unsigned)size) +
+                ",\"resolution\":" + String((unsigned)requested) + "}";
+  request->send(200, "application/json", body);
+}
+
+#if VUESP_SCRIPT
+static bool photoHandler(uint8_t paramCount, const Value* params, Value& result, void*) {
+  uint8_t resolution = activeResolution;
+  if (paramCount > 0) {
+    const uint32_t value = params[0].type == VAL_INT ? (uint32_t)params[0].intVal : params[0].uintVal;
+    if (value > 7) {
+      result.type = VAL_INT;
+      result.intVal = 0;
+      return true;
+    }
+    resolution = (uint8_t)value;
+  }
+
+  String path;
+  size_t size = 0;
+  result.type = VAL_INT;
+  result.intVal = savePhotoFrame(path, size, resolution) ? 1 : 0;
+  return true;
+}
+#endif
 
 static camera_fb_t* streamFb = nullptr;
 static size_t streamFbOffset = 0;

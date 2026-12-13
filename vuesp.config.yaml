@@ -10,14 +10,11 @@ project:
   board: esp32
   buildProfile: standard
   # firmwareVersion/deviceName feed the generated [common] section and build flags.
-  firmwareVersion: "6.8.2"
+  firmwareVersion: "6.8.3"
   deviceName: "vuesp.cam"
 
 features:
   script: true
-  modbus: false
-  # Real UART2 console; requires hardware.serial pins.
-  serial: false
   discovery: true
   dashboard: true
   # Wired network. Enable only on ESP32 boards with an RMII PHY.
@@ -32,12 +29,6 @@ hardware:
   #     mode: pwm
   #     value: 255
   pins: []
-  # Maximum number of independent OneWire buses (one per ONEWIRE GPIO).
-  oneWireBuses: 1
-  # UART2 console pins. Required when features.serial is enabled.
-  # serial:
-  #   rx: 16
-  #   tx: 17
   # LAN8720 PHY. Required when features.ethernet is enabled.
   # ethernet:
   #   phy: LAN8720
@@ -150,18 +141,12 @@ script:
       maxArgs: 1
       ret: any
       description: read UDP payload
-    - id: 14
-      name: ds
-      minArgs: 1
-      maxArgs: 1
-      ret: float
-      description: Dallas temperature
-    - id: 15
-      name: dsCount
+    - id: 16
+      name: photo
       minArgs: 0
-      maxArgs: 0
-      ret: uint
-      description: Dallas sensor count
+      maxArgs: 1
+      ret: int
+      description: save camera frame to SD
 
 web:
   menu:

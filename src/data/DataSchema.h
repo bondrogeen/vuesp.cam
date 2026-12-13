@@ -12,6 +12,10 @@ static const DataField kDeviceFields[] = {
     DATA_FIELD(Device, now, DATA_R),
     DATA_FIELD(Device, list, DATA_RW),
     DATA_FIELD(Device, message, DATA_RW),
+    DATA_FIELD(Device, sdReady, DATA_R),
+    DATA_FIELD(Device, sdTotal, DATA_R),
+    DATA_FIELD(Device, sdUsed, DATA_R),
+    DATA_FIELD(Device, sdFree, DATA_R),
 };
 
 static const uint8_t kDeviceFieldCount =

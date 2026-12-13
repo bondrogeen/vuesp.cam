@@ -99,27 +99,8 @@ const peers = computed<IArgumentValue[]>(() => {
     });
 });
 
-const hexByte = (value: number): string => value.toString(16).padStart(2, '0');
-
-const dallasSensors = computed<IArgumentValue[]>(() =>
-  Object.values(main.value.dallas)
-    .slice()
-    .sort((a, b) => a.index - b.index)
-    .map((sensor) => {
-      const address = sensor.address.map(hexByte).join('');
-      return {
-        label: `#${sensor.index} · GPIO${sensor.gpio} · ${address.toUpperCase()}`,
-        insert: `'${address}'`,
-        detail: `${sensor.temp.toFixed(1)} °C`,
-        match: `${sensor.index} ${sensor.gpio} ${address}`,
-        kind: 'sensor' as const,
-      };
-    }),
-);
-
 const argumentCompletions = computed<IArgumentCompletion[]>(() => [
   { functionName: 'udp', argIndex: 0, items: peers.value },
-  { functionName: 'ds', argIndex: 0, items: dallasSensors.value },
 ]);
 
 const requestPeers = () => {

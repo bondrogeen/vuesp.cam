@@ -17,17 +17,10 @@ enum key : uint8_t {
   KEY_EVENT = 8,
   KEY_PORT = 9,
   KEY_MESSAGE = 10,
-  KEY_DALLAS = 11,
-  KEY_BUFFER = 12,
   KEY_DEVICE = 13,
   KEY_DISCOVERY = 14,
-  KEY_MODBUS = 15,
-  KEY_MODBUSPROFILE = 16,
-  KEY_MODBUSRAW = 17,
   KEY_SCRIPTCMD = 18,
   KEY_SCRIPTSTATUS = 19,
-  KEY_SERIALPORT = 20,
-  KEY_MODBUSBANK = 21,
   KEY_CAMERA = 22,
   KEY_END
 };
@@ -90,10 +83,6 @@ enum portMode : uint16_t {
   PORT_DAC = 1 << 7
 };
 
-enum modbusLimits : uint16_t {
-  MODBUS_DEVICES_MAX = 8,
-  MODBUS_POINTS_MAX = 64
-};
 
 #pragma pack(push, 1)
 
@@ -231,23 +220,6 @@ struct Message {
   char text[256];
 };
 
-struct Dallas {
-  uint8_t key;
-  uint8_t command;
-  uint8_t index;
-  uint8_t gpio;
-  uint8_t address[8];
-  float temp;
-};
-
-struct Buffer {
-  uint8_t key;
-  uint8_t empty;
-  uint16_t head;
-  uint16_t tail;
-  uint16_t count;
-  int8_t data[256];
-};
 struct Discovery {
   uint8_t key;
   uint8_t command;
@@ -301,112 +273,11 @@ struct Device {
   uint32_t now;
   uint32_t list;
   char message[32];
-};
-
-struct SerialPort {
-  uint8_t key;
-  uint8_t command;
-  uint8_t status;
-  uint8_t enabled;
-  uint32_t baud;
-  uint8_t dataBits;
-  uint8_t parity;
-  uint8_t stopBits;
-  uint8_t flags;
-  uint32_t rxCount;
-  uint32_t txCount;
-  uint16_t rxLen;
-  uint16_t txLen;
-  uint8_t rx[128];
-  uint8_t tx[128];
-};
-
-struct ModbusDevice {
-  char id[12];
-  char name[20];
-  uint8_t address;
-  uint8_t enabled;
-  uint16_t interval;
-  uint16_t timeout;
-  uint8_t retries;
-};
-
-struct ModbusPoint {
-  uint8_t device;
-  char id[12];
-  char name[20];
-  uint8_t fc;
-  uint16_t address;
-  uint16_t local;
-  uint8_t type;
-  uint8_t flags;
-  uint8_t registers;
-  uint8_t decimals;
-  float scale;
-  float offset;
-  char unit[8];
-};
-
-struct ModbusProfile {
-  uint8_t key;
-  uint8_t command;
-  uint16_t version;
-  uint8_t deviceCount;
-  uint8_t pointCount;
-  uint8_t reserved[2];
-  ModbusDevice devices[MODBUS_DEVICES_MAX];
-  ModbusPoint points[MODBUS_POINTS_MAX];
-};
-
-struct ModbusBank {
-  uint8_t key;
-  uint8_t command;
-  uint16_t start;
-  uint8_t count;
-  uint8_t quality;
-  uint16_t cells[16];
-};
-
-struct ModbusRaw {
-  uint8_t key;
-  uint8_t command;
-  uint8_t slave;
-  uint8_t function;
-  uint16_t address;
-  uint8_t length;
-  uint8_t autoCrc;
-  uint8_t request[64];
-  uint8_t requestLen;
-  uint8_t response[64];
-  uint8_t responseLen;
-  uint8_t status;
-  uint8_t reserved;
-  uint32_t elapsed;
-};
-
-struct Modbus {
-  uint8_t key;
-  uint8_t command;
-  uint8_t role;  // 0 off, 1 slave, 2 master
-  uint8_t address;
-  uint32_t baud;
-  uint8_t dataBits;
-  uint8_t parity;
-  uint8_t stopBits;
-  uint8_t txPin;
-  uint8_t rxPin;
-  int8_t dePin;
-  uint8_t status;  // 0 off, 1 listening/polling, 2 error
-  uint8_t lastFunction;
-  uint8_t lastAddress;
-  uint8_t lastError;
-  uint32_t requests;
-  uint32_t errors;
-  uint8_t point;
-  uint8_t ok;
-  uint8_t pad[2];
-  double value;
-  char text[16];
+  uint8_t sdReady;
+  uint8_t reserved[3];
+  uint32_t sdTotal;
+  uint32_t sdUsed;
+  uint32_t sdFree;
 };
 
 // vuesp-struct matches KEY_SCRIPTCMD to the struct name case-insensitively,

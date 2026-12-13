@@ -23,8 +23,7 @@ export const SCRIPT_FUNCTIONS = [
   { id: 1, name: 'fade', min: 3, max: 3, ret: 'int', description: 'PWM fade' },
   { id: 2, name: 'udp', min: 2, max: 2, ret: 'int', description: 'send UDP data' },
   { id: 8, name: 'udpData', min: 1, max: 1, ret: 'any', description: 'read UDP payload' },
-  { id: 14, name: 'ds', min: 1, max: 1, ret: 'float', description: 'Dallas temperature' },
-  { id: 15, name: 'dsCount', min: 0, max: 0, ret: 'uint', description: 'Dallas sensor count' },
+  { id: 16, name: 'photo', min: 0, max: 1, ret: 'int', description: 'save camera frame to SD' },
 ] as const;
 
 export const SCRIPT_LIMITS = {

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { useFetch } from '@vueuse/core';
 
 import {
   VButton,
@@ -14,9 +15,11 @@ import { CMD, KEY } from '@/generated/protocol';
 import type { ICamera } from '@/generated/protocol';
 import { useWebSocketStore } from '@/stores/WebSocketStore';
 import { event } from '@/assets/js';
+import { useConnection } from '@/composables/useConnection';
 import { useLocale } from '@/composables/useLocale';
 
 const { $t } = useLocale();
+const { onDialog } = useConnection();
 const store = useWebSocketStore();
 const settings = computed(() => store.main.camera);
 
@@ -76,6 +79,68 @@ const gains = [
 ];
 
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
+let savedTimer: ReturnType<typeof setTimeout> | undefined;
+
+const sdAvailable = ref(false);
+const savingToSd = ref(false);
+const savedPath = ref('');
+const streamBox = ref<HTMLElement | null>(null);
+const isFullscreen = ref(false);
+
+function onFullscreenChange() {
+  isFullscreen.value = document.fullscreenElement === streamBox.value;
+}
+
+async function toggleFullscreen() {
+  const element = streamBox.value;
+  if (!element) return;
+
+  try {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen();
+      return;
+    }
+    if (element.requestFullscreen) await element.requestFullscreen();
+    else if ('webkitRequestFullscreen' in element) {
+      (element as HTMLElement & { webkitRequestFullscreen: () => Promise<void> }).webkitRequestFullscreen();
+    }
+  } catch {
+    // Fullscreen can be blocked by the browser; keep the inline view.
+  }
+}
+
+async function refreshSd() {
+  const { data } = await useFetch('/sd/info', { cache: 'no-store' }).get().json();
+  sdAvailable.value = Boolean(data.value?.state && data.value.ready);
+}
+
+async function saveToSd() {
+  if (!sdAvailable.value || savingToSd.value) return;
+  savingToSd.value = true;
+  savedPath.value = '';
+  try {
+    const blob = await grabFrame();
+    if (!blob) throw new Error('capture');
+
+    const name = photoName();
+    const path = `/photos/${name}`;
+    const body = new FormData();
+    body.append('file[0]', new File([blob], name, { type: 'image/jpeg' }), path);
+    const { data } = await useFetch('/sd', { body }).post().json();
+    if (!data.value?.state) throw new Error('upload');
+
+    savedPath.value = path;
+    if (savedTimer) clearTimeout(savedTimer);
+    savedTimer = setTimeout(() => {
+      savedPath.value = '';
+    }, 6000);
+  } catch {
+    onDialog({ value: true, message: $t('camera.saveError') });
+  } finally {
+    savingToSd.value = false;
+    void refreshSd();
+  }
+}
 
 function reload() {
   failed.value = false;
@@ -107,36 +172,52 @@ function resetCamera() {
   reload();
 }
 
-async function capture() {
+async function grabFrame(): Promise<Blob | null> {
   const response = await fetch(`/capture?t=${Date.now()}`, { cache: 'no-store' });
-  if (!response.ok) {
+  if (!response.ok) return null;
+
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+
+    const angle = (rotation.value * Math.PI) / 180;
+    const swap = rotation.value === 90 || rotation.value === 270;
+    const canvas = document.createElement('canvas');
+    canvas.width = swap ? image.height : image.width;
+    canvas.height = swap ? image.width : image.height;
+    const context = canvas.getContext('2d');
+    if (!context) return null;
+    context.translate(canvas.width / 2, canvas.height / 2);
+    context.rotate(angle);
+    context.drawImage(image, -image.width / 2, -image.height / 2);
+
+    return await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92));
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+function photoName() {
+  const now = new Date();
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `photo-${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}.jpg`;
+}
+
+async function capture() {
+  const result = await grabFrame();
+  if (!result) {
     failed.value = true;
     return;
   }
-  const blob = await response.blob();
-  const url = URL.createObjectURL(blob);
-  const image = new Image();
-  image.src = url;
-  await image.decode();
-  const angle = (rotation.value * Math.PI) / 180;
-  const swap = rotation.value === 90 || rotation.value === 270;
-  const canvas = document.createElement('canvas');
-  canvas.width = swap ? image.height : image.width;
-  canvas.height = swap ? image.width : image.height;
-  const context = canvas.getContext('2d');
-  if (!context) return;
-  context.translate(canvas.width / 2, canvas.height / 2);
-  context.rotate(angle);
-  context.drawImage(image, -image.width / 2, -image.height / 2);
-  URL.revokeObjectURL(url);
-  canvas.toBlob((result) => {
-    if (!result) return;
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(result);
-    link.download = `vuesp-cam-${Date.now()}.jpg`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-  }, 'image/jpeg', 0.92);
+
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(result);
+  link.download = `vuesp-cam-${Date.now()}.jpg`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 
 const toggles = [
@@ -160,20 +241,44 @@ function requestCamera() {
   store.onSend(KEY.CAMERA, { ...store.main.camera, command: CMD.GET });
 }
 
+function onConnected() {
+  requestCamera();
+  void refreshSd();
+}
+
 onMounted(() => {
   requestCamera();
-  event.on('connected', requestCamera);
+  void refreshSd();
+  event.on('connected', onConnected);
+  document.addEventListener('fullscreenchange', onFullscreenChange);
 });
 
 onBeforeUnmount(() => {
   if (saveTimer) clearTimeout(saveTimer);
-  event.off('connected', requestCamera);
+  if (savedTimer) clearTimeout(savedTimer);
+  event.off('connected', onConnected);
+  document.removeEventListener('fullscreenchange', onFullscreenChange);
 });
 </script>
 
 <template>
   <VCard>
-    <div class="relative aspect-video w-full overflow-hidden rounded-md bg-black/40">
+    <div
+      ref="streamBox"
+      class="group relative w-full select-none overflow-hidden bg-black/40"
+      :class="
+        isFullscreen
+          ? 'flex h-full cursor-zoom-out items-center justify-center'
+          : 'h-60 cursor-zoom-in rounded-md xl:aspect-[32/9] xl:h-auto'
+      "
+      role="button"
+      tabindex="0"
+      :title="isFullscreen ? $t('camera.fullscreenExit') : $t('camera.fullscreen')"
+      :aria-label="isFullscreen ? $t('camera.fullscreenExit') : $t('camera.fullscreen')"
+      @click="toggleFullscreen"
+      @keydown.enter.prevent="toggleFullscreen"
+      @keydown.space.prevent="toggleFullscreen"
+    >
       <img
         v-if="!failed"
         :key="streamKey"
@@ -186,7 +291,16 @@ onBeforeUnmount(() => {
       <div v-else class="flex size-full flex-col items-center justify-center gap-3 text-center text-sm text-gray-main">
         <VIcon name="camera" class="size-8 text-cyan-main" />
         <p>{{ $t('camera.unavailable') }}</p>
-        <VButton color="cyan" variant="soft" @click="reload">{{ $t('camera.retry') }}</VButton>
+        <VButton color="cyan" variant="soft" @click.stop="reload">{{ $t('camera.retry') }}</VButton>
+      </div>
+
+      <div
+        v-if="!isFullscreen"
+        class="pointer-events-none absolute inset-0 flex items-center justify-center opacity-0 transition-opacity duration-200 group-hover:opacity-100 max-md:opacity-100"
+      >
+        <span class="flex size-12 items-center justify-center rounded-full bg-black/50 text-white shadow-lg backdrop-blur-sm">
+          <VIcon name="arrow-up-right" class="size-5" />
+        </span>
       </div>
     </div>
 
@@ -203,18 +317,40 @@ onBeforeUnmount(() => {
         <VIcon name="download" class="size-4" />
         {{ $t('camera.capture') }}
       </VButton>
-      <VButton color="blue" variant="soft" @click="resetCamera">
-        <VIcon name="restart" class="size-4" />
-        {{ $t('camera.reset') }}
+      <VButton
+        color="blue"
+        variant="soft"
+        :disabled="!sdAvailable || savingToSd"
+        :title="!sdAvailable ? $t('camera.sdUnavailable') : $t('camera.saveSd')"
+        @click="saveToSd"
+      >
+        <VIcon name="save" class="size-4" />
+        {{ $t('camera.saveSd') }}
       </VButton>
-      <span class="text-xs text-gray-main">{{ $t('camera.hint') }}</span>
-      <span v-if="settings.ready" class="text-xs text-cyan-main">
+    </div>
+
+    <div class="mt-2 flex min-h-4 flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+      <span class="text-gray-main">{{ $t('camera.hint') }}</span>
+      <span v-if="settings.ready" class="text-cyan-main">
         {{ settings.pid === 0x26 ? 'OV2640' : `PID 0x${settings.pid.toString(16)}` }}
       </span>
+      <span v-if="savingToSd" class="text-cyan-main">{{ $t('camera.saving') }}</span>
+      <span v-if="savedPath" class="text-cyan-main">{{ $t('camera.saved', { path: savedPath }) }}</span>
     </div>
   </VCard>
 
   <VCard :title="$t('camera.settings')" class="mt-4">
+    <template #header>
+      <VButton
+        type="icon"
+        variant="ghost"
+        :title="$t('camera.reset')"
+        :aria-label="$t('camera.reset')"
+        @click="resetCamera"
+      >
+        <VIcon name="restart" class="size-4" />
+      </VButton>
+    </template>
     <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
       <VSelect
         :items="resolutions"

@@ -45,6 +45,12 @@ jobs:
       - name: Build web
         run: npm run build-web
 
+      - name: Script compiler tests
+        run: npm run test:script
+
+      - name: Check bytecode fixtures
+        run: node scripts/generators/bytecode-vectors.mjs --check
+
       - name: Upload web artifact
         uses: actions/upload-artifact@v4
         with:

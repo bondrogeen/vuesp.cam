@@ -2,22 +2,15 @@
 
 #include "../const/features.h"
 #include "../device/camera.h"
-#include "../sd/sd.h"
-#include <SD_MMC.h>
+#include "../files/files_web.h"
+#include "../storage/storage_web.h"
 #if VUESP_SCRIPT
 #include "../runner/bytecode/BytecodeService.h"
 #include "../runner/bytecode/BytecodePack.h"
 #include "../runner/bytecode/ScriptProtocol.h"
 #endif
 
-#if VUESP_MODBUS
-#include "../modbus/modbus.h"
-#include "../modbus/modbus_raw.h"
-#endif
 
-#if VUESP_SERIAL
-#include "../serial/serial.h"
-#endif
 
 #if VUESP_SCRIPT
 using namespace vuesp::bytecode;
@@ -39,17 +32,6 @@ uint32_t lastProgress = 0;
 #define PROGRESS_MIN_INTERVAL_MS 250
 #define CLEANUP_INTERVAL_MS 1000
 
-#if VUESP_MODBUS
-// Modbus profile and fragmented message buffers: about 14 KB of static RAM,
-// so they only exist when the feature is enabled.
-static uint8_t profileBuffer[sizeof(ModbusProfile)];
-static size_t profileLen = 0;
-static bool profileActive = false;
-static uint8_t fragmentBuffer[1024];
-static size_t fragmentLen = 0;
-static uint8_t fragmentTask = 0xFF;
-static bool fragmentActive = false;
-#endif
 
 static AsyncAuthenticationMiddleware basicAuth;
 static AsyncCorsMiddleware cors;
@@ -79,7 +61,7 @@ void wsSendTo(uint32_t id, uint8_t* message, size_t len) {
   if (ws.hasClient(id)) ws.binary(id, message, len);
 }
 
-void sendProgress(bool force = false) {
+void sendProgress(bool force) {
   if (ws.count() == 0) return;
 
   const uint32_t now = millis();
@@ -89,80 +71,6 @@ void sendProgress(bool force = false) {
   lastProgress = now;
 }
 
-#if VUESP_MODBUS
-static void handleWsMessage(const uint8_t* data, size_t len, uint32_t clientId) {
-  if (!data || len == 0) return;
-
-  const uint8_t task = data[0];
-  if (task > KEY_END) return;
-
-  AwsFrameInfo info = {};
-  info.final = 1;
-  info.index = 0;
-  info.opcode = WS_BINARY;
-  info.len = len;
-
-  onWsEventTasks(&info, (uint8_t*)data, len, clientId, task);
-  onWsEventDevice(&info, (uint8_t*)data, len, clientId, task);
-  onWsEventCamera(&info, (uint8_t*)data, len, clientId, task);
-  onWsEventModbus(&info, (uint8_t*)data, len, clientId, task);
-  onWsEventModbusProfile(&info, (uint8_t*)data, len, clientId, task);
-  onWsEventModbusRaw(&info, (uint8_t*)data, len, clientId, task);
-#if VUESP_SERIAL
-  onWsEventSerial(&info, (uint8_t*)data, len, clientId, task);
-#endif
-}
-
-static void handleWsFragment(const AwsFrameInfo* info, const uint8_t* data, size_t len, uint32_t clientId) {
-  if (!info || !data || len == 0) return;
-
-  if (info->opcode == WS_BINARY && info->index == 0) {
-    fragmentLen = 0;
-    profileLen = 0;
-    fragmentTask = data[0];
-    profileActive = fragmentTask == KEY_MODBUSPROFILE;
-    fragmentActive = !profileActive && fragmentTask <= KEY_END;
-    if (!profileActive && !fragmentActive) return;
-  }
-
-  uint8_t* target = profileActive ? profileBuffer : fragmentBuffer;
-  const size_t capacity = profileActive ? sizeof(ModbusProfile) : sizeof(fragmentBuffer);
-  size_t& used = profileActive ? profileLen : fragmentLen;
-
-  if (!target || used + len > capacity) {
-    profileActive = false;
-    fragmentActive = false;
-    profileLen = 0;
-    fragmentLen = 0;
-    return;
-  }
-
-  memcpy(target + used, data, len);
-  used += len;
-
-  const bool frameComplete = info->final && (info->index + len >= info->len);
-  if (frameComplete) {
-    AwsFrameInfo local = {};
-    local.final = 1;
-    local.index = 0;
-    local.opcode = WS_BINARY;
-
-    if (profileActive && profileLen == sizeof(ModbusProfile)) {
-      local.len = profileLen;
-      onWsEventModbusProfile(&local, profileBuffer, profileLen, clientId, KEY_MODBUSPROFILE);
-    } else if (fragmentActive) {
-      local.len = fragmentLen;
-      handleWsMessage(fragmentBuffer, fragmentLen, clientId);
-    }
-
-    profileActive = false;
-    fragmentActive = false;
-    profileLen = 0;
-    fragmentLen = 0;
-    fragmentTask = 0xFF;
-  }
-}
-#endif
 
 void onWsEvent(AsyncWebSocket* server, AsyncWebSocketClient* client, AwsEventType type, void* arg, uint8_t* data, size_t len) {
   clientID = client->id();
@@ -180,84 +88,15 @@ void onWsEvent(AsyncWebSocket* server, AsyncWebSocketClient* client, AwsEventTyp
       return;
     }
 #endif
-#if VUESP_MODBUS
-    if (info->opcode == WS_BINARY) {
-      handleWsFragment(info, data, len, clientID);
-    }
-#else
     // Without Modbus there are no messages larger than one WebSocket frame.
     if (info->opcode == WS_BINARY && info->final && info->index == 0 && info->len == len) {
       const uint8_t task = data[0];
-      if (task > KEY_END) return;
+      if (task >= KEY_END) return;
       onWsEventTasks(arg, data, len, clientID, task);
       onWsEventDevice(arg, data, len, clientID, task);
       onWsEventCamera(arg, data, len, clientID, task);
-#if VUESP_SERIAL
-      onWsEventSerial(arg, data, len, clientID, task);
-#endif
-    }
-#endif
-  }
-}
-
-void onReqUpload(AsyncWebServerRequest* request) {
-  uint8_t method = request->method();
-  if (request->hasParam("file")) {
-    const AsyncWebParameter* p = request->getParam("file");
-    if (method == HTTP_GET)
-      if (LittleFS.exists(p->value())) return request->send(LittleFS, p->value(), String(), true);
-    if (method == HTTP_DELETE)
-      if (LittleFS.exists(p->value()) && (LittleFS.remove(p->value()) || LittleFS.rmdir(p->value()))) return request->send(200, RES_TYPE_JSON, status(1));
-  }
-  if (method == HTTP_POST && request->hasParam("format"))
-    if (LittleFS.format()) return request->send(200, RES_TYPE_JSON, status(1));
-
-  if (method == HTTP_POST) {
-    progress.size = 0;
-    progress.status = 0;
-    return request->send(200, RES_TYPE_JSON, status(1));
-  }
-  request->send(404, RES_TYPE_JSON, status(0));
-}
-
-void onUpload(AsyncWebServerRequest* request, String filename, size_t index, uint8_t* data, size_t len, bool final) {
-  const uint32_t MAX_FILE_SIZE = 5 * 1024 * 1024;
-
-  progress.size += len;
-  progress.status = !index ? 1 : 2;
-
-  if (progress.size > MAX_FILE_SIZE) {
-    if (request->_tempFile) {
-      request->_tempFile.close();
-      LittleFS.remove(filename);
-    }
-    progress.status = 0;
-    request->send(413, RES_TYPE_JSON, status(0));
-    return;
-  }
-
-  if (!index) {
-    progress.size = 0;
-    progress.length = request->contentLength();
-    if (request->contentLength() > MAX_FILE_SIZE) {
-      request->send(413, RES_TYPE_JSON, status(0));
-      return;
-    }
-
-    if (request->_tempFile) request->_tempFile.close();
-    request->_tempFile = LittleFS.open(filename, "w");
-    if (!request->_tempFile) {
-      request->send(500, RES_TYPE_JSON, status(0));
-      return;
     }
   }
-  if (len && request->_tempFile) {
-    if (progress.size <= MAX_FILE_SIZE) request->_tempFile.write(data, len);
-  }
-  if (final) {
-    if (request->_tempFile) request->_tempFile.close();
-  }
-  sendProgress(final);
 }
 
 void onReqUpdate(AsyncWebServerRequest* request) {
@@ -576,189 +415,6 @@ static void onBytecodeList(AsyncWebServerRequest* request) {
 #endif
 
 
-static String sdNormalizePath(const String& input) {
-  String path = input;
-  if (!path.length()) path = "/";
-  if (!path.startsWith("/")) path = "/" + path;
-  while (path.length() > 1 && path.endsWith("/")) path.remove(path.length() - 1);
-  return path;
-}
-
-static String sdJsonEscape(const String& input) {
-  String out;
-  for (size_t i = 0; i < input.length(); i++) {
-    const char c = input[i];
-    if (c == '"' || c == '\\') out += '\\';
-    if ((uint8_t)c < 0x20) {
-      out += ' ';
-    } else {
-      out += c;
-    }
-  }
-  return out;
-}
-
-static void ensureSdDir(const String& path) {
-  int index = 1;
-  while ((index = path.indexOf('/', index)) >= 0) {
-    const String dir = path.substring(0, index);
-    if (dir.length() && !SD_MMC.exists(dir)) SD_MMC.mkdir(dir);
-    index++;
-  }
-}
-
-static void onSdList(AsyncWebServerRequest* request) {
-  if (!sdReady) {
-    request->send(200, "application/json", "[]");
-    return;
-  }
-  const String path = sdNormalizePath(request->hasParam("path") ? request->getParam("path")->value() : "/");
-  File dir = SD_MMC.open(path);
-  if (!dir || !dir.isDirectory()) {
-    if (dir) dir.close();
-    request->send(200, "application/json", "[]");
-    return;
-  }
-  AsyncResponseStream* response = request->beginResponseStream("application/json");
-  response->print("[");
-  bool first = true;
-  File entry = dir.openNextFile();
-  while (entry) {
-    String name = entry.name();
-    const int slash = name.lastIndexOf('/');
-    if (slash >= 0) name = name.substring(slash + 1);
-    if (!first) response->print(",");
-    first = false;
-    response->printf("{\"name\":\"%s\",\"size\":%u,\"isDir\":%s,\"isFile\":%s}",
-                     sdJsonEscape(name).c_str(), (unsigned)entry.size(),
-                     entry.isDirectory() ? "true" : "false",
-                     entry.isDirectory() ? "false" : "true");
-    entry.close();
-    entry = dir.openNextFile();
-  }
-  dir.close();
-  response->print("]");
-  request->send(response);
-}
-
-static void onReqSd(AsyncWebServerRequest* request) {
-  const uint8_t method = request->method();
-  if (request->hasParam("file")) {
-    const String path = sdNormalizePath(request->getParam("file")->value());
-    if (method == HTTP_GET && SD_MMC.exists(path)) {
-      return request->send(SD_MMC, path, String(), true);
-    }
-    if (method == HTTP_DELETE && SD_MMC.exists(path)) {
-      File entry = SD_MMC.open(path);
-      const bool isDir = entry && entry.isDirectory();
-      if (entry) entry.close();
-      const bool removed = isDir ? SD_MMC.rmdir(path) : SD_MMC.remove(path);
-      return request->send(200, RES_TYPE_JSON, status(removed ? 1 : 0));
-    }
-  }
-  if (method == HTTP_POST) return request->send(200, RES_TYPE_JSON, status(1));
-  request->send(404, RES_TYPE_JSON, status(0));
-}
-
-static void onSdUpload(AsyncWebServerRequest* request, String filename, size_t index, uint8_t* data, size_t len, bool final) {
-  progress.size += len;
-  progress.status = !index ? 1 : 2;
-
-  if (!index) {
-    progress.size = 0;
-    progress.length = request->contentLength();
-    const String path = sdNormalizePath(filename);
-    ensureSdDir(path);
-    if (request->_tempFile) request->_tempFile.close();
-    request->_tempFile = SD_MMC.open(path, "w");
-    if (!request->_tempFile) {
-      request->send(500, RES_TYPE_JSON, status(0));
-      return;
-    }
-  }
-  if (len && request->_tempFile) request->_tempFile.write(data, len);
-  if (final && request->_tempFile) request->_tempFile.close();
-  sendProgress(final);
-}
-
-static void ensureFsDir(fs::FS& volume, const String& dir) {
-  if (!dir.length() || dir == "/") return;
-  int index = 1;
-  while ((index = dir.indexOf('/', index)) >= 0) {
-    const String sub = dir.substring(0, index);
-    if (sub.length() && !volume.exists(sub)) volume.mkdir(sub);
-    index++;
-  }
-  if (!volume.exists(dir)) volume.mkdir(dir);
-}
-
-static bool copyTree(fs::FS& source, fs::FS& target, const String& srcPath, const String& destDir) {
-  File entry = source.open(srcPath, "r");
-  if (!entry) return false;
-
-  String base = srcPath.substring(srcPath.lastIndexOf('/') + 1);
-  String dest = destDir;
-  if (!dest.endsWith("/")) dest += "/";
-  dest += base;
-
-  if (entry.isDirectory()) {
-    if (!target.exists(dest)) target.mkdir(dest);
-    bool ok = true;
-    File child = entry.openNextFile();
-    while (child) {
-      String childPath = srcPath;
-      if (!childPath.endsWith("/")) childPath += "/";
-      childPath += child.name();
-      if (!copyTree(source, target, childPath, dest)) ok = false;
-      child.close();
-      child = entry.openNextFile();
-    }
-    entry.close();
-    return ok;
-  }
-
-  const int slash = dest.lastIndexOf('/');
-  ensureFsDir(target, slash > 0 ? dest.substring(0, slash) : String("/"));
-  File out = target.open(dest, "w");
-  if (!out) {
-    entry.close();
-    return false;
-  }
-  uint8_t buffer[512];
-  while (entry.available()) {
-    const size_t got = entry.read(buffer, sizeof(buffer));
-    if (!got) break;
-    if (out.write(buffer, got) != got) {
-      out.close();
-      entry.close();
-      return false;
-    }
-  }
-  out.close();
-  entry.close();
-  return true;
-}
-
-static void onCopyFile(AsyncWebServerRequest* request) {
-  if (!request->hasParam("from") || !request->hasParam("to") || !request->hasParam("file") ||
-      !request->hasParam("dir")) {
-    return request->send(400, RES_TYPE_JSON, status(0));
-  }
-  const String from = request->getParam("from")->value();
-  const String to = request->getParam("to")->value();
-  if (from == to) return request->send(400, RES_TYPE_JSON, status(0));
-
-  const String file = sdNormalizePath(request->getParam("file")->value());
-  const String dir = sdNormalizePath(request->getParam("dir")->value());
-  bool ok = false;
-  if (from == "fs" && to == "sd") {
-    if (sdReady) ok = copyTree(LittleFS, SD_MMC, file, dir);
-  } else if (from == "sd" && to == "fs") {
-    if (sdReady) ok = copyTree(SD_MMC, LittleFS, file, dir);
-  }
-  request->send(200, RES_TYPE_JSON, status(ok ? 1 : 0));
-}
-
 void setupServer() {
 
   ws.onEvent(onWsEvent);
@@ -766,13 +422,18 @@ void setupServer() {
 
   server.on("/", HTTP_GET, onRoot);
   server.on("/capture", HTTP_GET, onCameraCapture);
+  server.on("/capture/sd", HTTP_POST, onCameraSave);
   server.on("/stream", HTTP_GET, onCameraStream);
   server.serveStatic("/assets/", LittleFS, "/www/assets/").setCacheControl("public, max-age=31536000, immutable");
   server.serveStatic("/", LittleFS, "/www/").setCacheControl("no-store");
 
-  server.on("/fs", HTTP_ANY, onReqUpload, onUpload);
+  server.on("/fs", HTTP_ANY, onFsRequest, onFsUpload);
+  server.on("/photos/last", HTTP_GET, onPhotoLast);
+  server.on("/sd/info", HTTP_GET, onSdInfo);
   server.on("/sd/list", HTTP_GET, onSdList);
-  server.on("/sd", HTTP_ANY, onReqSd, onSdUpload);
+  server.on("/sd/mkdir", HTTP_POST, onSdMkdir);
+  server.on("/sd/rename", HTTP_POST, onSdRename);
+  server.on("/sd", HTTP_ANY, onSdRequest, onSdUpload);
   server.on("/copy", HTTP_ANY, onCopyFile);
   server.on("/update", HTTP_POST, onReqUpdate, onUpdate);
   server.on("/recovery", HTTP_GET, onRecovery);

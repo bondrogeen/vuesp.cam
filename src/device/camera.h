@@ -10,6 +10,7 @@ bool cameraReady();
 void loopCamera(uint32_t now);
 
 void onCameraCapture(AsyncWebServerRequest* request);
+void onCameraSave(AsyncWebServerRequest* request);
 void onCameraStream(AsyncWebServerRequest* request);
 void onWsEventCamera(void* arg, uint8_t* data, size_t len, uint32_t clientId, uint8_t task);
 

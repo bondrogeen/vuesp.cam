@@ -56,6 +56,21 @@ log('date', $info.date);
 `,
   },
   {
+    name: 'photo',
+    source: `// Save the current frame to /photos.
+// Resolution: 0 QQVGA, 1 QVGA, 2 CIF, 3 VGA,
+// 4 SVGA, 5 HD, 6 SXGA, 7 UXGA.
+on('udp', (peer, type, size) => {
+  $u0 = photo(5); // 5 = HD 1280×720
+  if ($u0 == 1) {
+    log('photo saved');
+  } else {
+    log('photo failed');
+  }
+});
+`,
+  },
+  {
     name: 'heartbeat',
     source: `// Periodic log message; the camera has no user GPIO to toggle.
 $u0 = 0;

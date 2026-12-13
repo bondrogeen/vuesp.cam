@@ -1,9 +1,10 @@
 #ifndef SDCARD_H
 #define SDCARD_H
 
-#include <stdint.h>
+#include <Arduino.h>
 
 void setupSD();
+void sdRememberPhoto(const String& path);
 void loopSD(uint32_t now);
 
 extern bool sdReady;

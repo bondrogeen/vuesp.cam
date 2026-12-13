@@ -2,6 +2,7 @@
 
 #include "../config/ConfigStore.h"
 #include "../const/features.h"
+#include "../sd/sd.h"
 #if VUESP_SCRIPT
 #include "../data/DataSchema.h"
 #include "../diag/diag.h"
@@ -10,22 +11,25 @@
 #include "../runner/bytecode/BytecodeService.h"
 #endif
 
-Buffer myBuffer = {KEY_BUFFER};
-
 Device device = {KEY_DEVICE, 0, 100, 1760640900, 2, "text"};
 uint32_t lastTimeDevice = 0;
 uint32_t lastTimeInfo = 0;
 
-// CircularBuffer<int8_t, 256> buffer(myBuffer);
+void onSendDevice();
 
 void onWsEventDevice(void* arg, uint8_t* data, size_t len, uint32_t clientId, uint8_t task) {
   AwsFrameInfo* info = (AwsFrameInfo*)arg;
-  if (task == KEY_DEVICE && info->len == sizeof(device)) {
-    memcpy(&device, data, sizeof(device));
+  if (task == KEY_DEVICE) {
+    if (info->len == sizeof(device)) memcpy(&device, data, sizeof(device));
+    onSendDevice();
   }
 }
 
 void onSendDevice() {
+  device.sdReady = sdReady ? 1 : 0;
+  device.sdTotal = (uint32_t)sdTotal;
+  device.sdUsed = (uint32_t)sdUsed;
+  device.sdFree = sdTotal > sdUsed ? (uint32_t)(sdTotal - sdUsed) : 0;
   wsSendAll((uint8_t*)&device, sizeof(device));
 }
 
@@ -91,11 +95,6 @@ void loopDevice(uint32_t now) {
     diagFillInfo(infoFS);
   }
 #endif
-
-  if (tasks[KEY_BUFFER]) {
-    wsSendAll((uint8_t*)&myBuffer, sizeof(myBuffer));
-    tasks[KEY_BUFFER] = 0;
-  };
 
   if (tasks[KEY_DEVICE]) {
     if (device.command == CMD_SAVE) {

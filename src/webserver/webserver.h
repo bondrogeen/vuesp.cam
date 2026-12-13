@@ -9,8 +9,12 @@
 #include "./tasks/tasks.h"
 #include "./device/device.h"
 #include "./files/files.h"
+#include "./const/protocol.h"
 
 #define RES_TYPE_JSON "application/json"
+
+extern Progress progress;
+void sendProgress(bool force = false);
 
 String status(uint8_t state);
 uint8_t wsClientCount();

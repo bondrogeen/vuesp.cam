@@ -104,24 +104,6 @@
             "conflicts": {}
           }
         },
-        "modbus": {
-          "type": "boolean",
-          "default": false,
-          "title": "Modbus RTU",
-          "description": "Профиль, master/slave и регистры Modbus.",
-          "x-vuesp": {
-            "category": "integration",
-            "removable": true,
-            "requires": {
-              "board": [
-                "esp32",
-                "pico32",
-                "esp32-c3-devkitm-1"
-              ]
-            },
-            "conflicts": {}
-          }
-        },
         "script": {
           "type": "boolean",
           "default": true,
@@ -131,23 +113,6 @@
             "category": "firmware",
             "removable": true,
             "requires": {},
-            "conflicts": {}
-          }
-        },
-        "serial": {
-          "type": "boolean",
-          "default": false,
-          "title": "Serial console",
-          "description": "Последовательная консоль UART2 с настройками и обменом по WebSocket.",
-          "x-vuesp": {
-            "category": "integration",
-            "removable": true,
-            "requires": {
-              "board": [
-                "esp32",
-                "pico32"
-              ]
-            },
             "conflicts": {}
           }
         }

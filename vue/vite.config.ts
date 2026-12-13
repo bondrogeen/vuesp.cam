@@ -161,6 +161,16 @@ export default defineConfig(({ mode }) => {
           changeOrigin: true,
           headers: authHeader ? { Authorization: authHeader } : undefined,
         },
+        '/sd': {
+          target: `http://${ip}`,
+          changeOrigin: true,
+          headers: authHeader ? { Authorization: authHeader } : undefined,
+        },
+        '/copy': {
+          target: `http://${ip}`,
+          changeOrigin: true,
+          headers: authHeader ? { Authorization: authHeader } : undefined,
+        },
         '/update': {
           target: `http://${ip}`,
           changeOrigin: true,

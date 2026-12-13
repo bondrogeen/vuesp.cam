@@ -1,6 +1,6 @@
 {
   "name": "vuesp.cam",
-  "version": "6.8.2",
+  "version": "6.8.3",
   "author": "bondrogeen",
   "description": "This is a Vue 3 web application for managing devices (e.g., IoT devices). The app interacts with devices via WebSockets, displays firmware and file system information, provides functions for uploading, deleting, and formatting files, and manages device services through a user-friendly interface.",
   "repository": {
@@ -36,11 +36,9 @@
     "prefirmware": "npm run config",
     "firmware": "cd ../ && sh scripts/script.sh build",
     "scripts": "npm run config && npm run manifest && npm run increment && npm run recovery && npm run protocol && npm run data-schema && npm run default-scripts",
-    "config": "node ../scripts/generators/config.mjs && node ../scripts/generators/modbus-map.mjs",
-    "config:check": "node ../scripts/generators/config.mjs --check && node ../scripts/generators/modbus-map.mjs --check",
+    "config": "node ../scripts/generators/config.mjs",
+    "config:check": "node ../scripts/generators/config.mjs --check",
     "config:preview": "node ../scripts/generators/config.mjs --preview",
-    "modbus-map": "node ../scripts/generators/modbus-map.mjs",
-    "modbus-map:check": "node ../scripts/generators/modbus-map.mjs --check",
     "manifest": "node ../scripts/generators/script-manifest.mjs",
     "manifest:check": "node ../scripts/generators/script-manifest.mjs --check",
     "increment": "node ./scripts/increment.js",
@@ -55,6 +53,9 @@
     "dev:mock": "node ./scripts/screen/dev.mjs",
     "tests": "cd ../src/tests && g++ -std=c++11 -DVUESP_LOG_LEVEL=3 -I.. -I. -o test_bytecode test_bytecode.cpp arduino_stub.cpp ../runner/bytecode/BytecodeFormat.cpp ../runner/bytecode/BytecodeInstruction.cpp ../runner/bytecode/BytecodeVerifier.cpp ../runner/bytecode/BytecodeVM.cpp && ./test_bytecode && g++ -std=c++11 -DVUESP_LOG_LEVEL=3 -I.. -I. -o test_bytecode_pack test_bytecode_pack.cpp ../runner/bytecode/BytecodeFormat.cpp ../runner/bytecode/BytecodePack.cpp && ./test_bytecode_pack && g++ -std=c++11 -DVUESP_LOG_LEVEL=3 -I.. -I. -o test_data test_data.cpp ../data/DataRegistry.cpp && ./test_data",
     "test:script": "node --test src/lib/script/*.test.ts",
+    "bytecode": "node ../scripts/generators/bytecode-vectors.mjs",
+    "bytecode:check": "node ../scripts/generators/bytecode-vectors.mjs --check",
+    "ci": "npm run check && npm run bytecode:check && npm run test:script && npm run tests && npm run build-web",
     "lint:fix": "eslint . --fix",
     "build:demo": "npm run config && npm run data-schema && npm run protocol && vite build --mode demo && node ./scripts/compress.mjs --dir ../demo-dist --keep",
     "sync:demo": "rm -rf ../../vuesp.ru/public/demo-app && cp -r ../demo-dist ../../vuesp.ru/public/demo-app",
@@ -72,7 +73,7 @@
     "tailwindcss": "4.1.13",
     "vue": "3.5.45",
     "vue-router": "4.5.1",
-    "vuesp-components": "6.5.0",
+    "vuesp-components": "6.6.0",
     "vuesp-struct": "^2.0.1"
   },
   "devDependencies": {

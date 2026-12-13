@@ -3,13 +3,12 @@
 export const PROTOCOL_VERSION = 2;
 
 export const ENUMS = {
-  KEY: { INIT: 0, SETTINGS: 1, INFO: 2, PING: 3, SCAN: 4, PROGRESS: 5, FILES: 6, REBOOT: 7, EVENT: 8, PORT: 9, MESSAGE: 10, DALLAS: 11, BUFFER: 12, DEVICE: 13, DISCOVERY: 14, MODBUS: 15, MODBUSPROFILE: 16, MODBUSRAW: 17, SCRIPTCMD: 18, SCRIPTSTATUS: 19, SERIALPORT: 20, MODBUSBANK: 21, CAMERA: 22 },
+  KEY: { INIT: 0, SETTINGS: 1, INFO: 2, PING: 3, SCAN: 4, PROGRESS: 5, FILES: 6, REBOOT: 7, EVENT: 8, PORT: 9, MESSAGE: 10, DEVICE: 13, DISCOVERY: 14, SCRIPTCMD: 18, SCRIPTSTATUS: 19, CAMERA: 22 },
   CMD: { NONE: 0, GET: 1, SET: 2, GET_ALL: 3, CHANGE: 4, RESTORE: 5, READ: 6, WRITE: 7, SAVE: 254 },
   SCRIPTACT: { STATUS: 0, RUN: 1, STOP: 2, STOP_ALL: 3, REMOVE: 4, SAVE: 5 },
   SCRIPTRES: { OK: 0, NOT_FOUND: 1, INVALID: 2, BUSY: 3, IO: 4, CRC: 5, VERIFY: 6, NO_SPACE: 7, NO_CACHE: 8 },
   SCRIPT: { STATE_ACTIVE: 1, STATE_LOADED: 2, STATE_ERROR: 4, STATE_BOOT: 8 },
   PORT: { NONE: 0, INPUT: 1, INPUT_PULLUP: 2, OUTPUT: 4, OUTPUT_OPEN_DRAIN: 8, PWM: 16, ONEWIRE: 32, ADC: 64, DAC: 128 },
-  MODBUS: { DEVICES_MAX: 8, POINTS_MAX: 64 },
 } as const;
 
 export const KEY = ENUMS.KEY;
@@ -18,7 +17,6 @@ export const SCRIPTACT = ENUMS.SCRIPTACT;
 export const SCRIPTRES = ENUMS.SCRIPTRES;
 export const SCRIPT = ENUMS.SCRIPT;
 export const PORT = ENUMS.PORT;
-export const MODBUS = ENUMS.MODBUS;
 
 export type TKey = keyof typeof KEY;
 export type TCommand = typeof CMD[keyof typeof CMD];
@@ -143,22 +141,6 @@ export const STRUCTS = {
     { name: 'date', type: 'uint32_t' },
     { name: 'text', type: 'char', dimensions: [256] },
   ],
-  Dallas: [
-    { name: 'key', type: 'uint8_t' },
-    { name: 'command', type: 'uint8_t' },
-    { name: 'index', type: 'uint8_t' },
-    { name: 'gpio', type: 'uint8_t' },
-    { name: 'address', type: 'uint8_t', dimensions: [8] },
-    { name: 'temp', type: 'float' },
-  ],
-  Buffer: [
-    { name: 'key', type: 'uint8_t' },
-    { name: 'empty', type: 'uint8_t' },
-    { name: 'head', type: 'uint16_t' },
-    { name: 'tail', type: 'uint16_t' },
-    { name: 'count', type: 'uint16_t' },
-    { name: 'data', type: 'int8_t', dimensions: [256] },
-  ],
   Discovery: [
     { name: 'key', type: 'uint8_t' },
     { name: 'command', type: 'uint8_t' },
@@ -210,105 +192,11 @@ export const STRUCTS = {
     { name: 'now', type: 'uint32_t' },
     { name: 'list', type: 'uint32_t' },
     { name: 'message', type: 'char', dimensions: [32] },
-  ],
-  SerialPort: [
-    { name: 'key', type: 'uint8_t' },
-    { name: 'command', type: 'uint8_t' },
-    { name: 'status', type: 'uint8_t' },
-    { name: 'enabled', type: 'uint8_t' },
-    { name: 'baud', type: 'uint32_t' },
-    { name: 'dataBits', type: 'uint8_t' },
-    { name: 'parity', type: 'uint8_t' },
-    { name: 'stopBits', type: 'uint8_t' },
-    { name: 'flags', type: 'uint8_t' },
-    { name: 'rxCount', type: 'uint32_t' },
-    { name: 'txCount', type: 'uint32_t' },
-    { name: 'rxLen', type: 'uint16_t' },
-    { name: 'txLen', type: 'uint16_t' },
-    { name: 'rx', type: 'uint8_t', dimensions: [128] },
-    { name: 'tx', type: 'uint8_t', dimensions: [128] },
-  ],
-  ModbusDevice: [
-    { name: 'id', type: 'char', dimensions: [12] },
-    { name: 'name', type: 'char', dimensions: [20] },
-    { name: 'address', type: 'uint8_t' },
-    { name: 'enabled', type: 'uint8_t' },
-    { name: 'interval', type: 'uint16_t' },
-    { name: 'timeout', type: 'uint16_t' },
-    { name: 'retries', type: 'uint8_t' },
-  ],
-  ModbusPoint: [
-    { name: 'device', type: 'uint8_t' },
-    { name: 'id', type: 'char', dimensions: [12] },
-    { name: 'name', type: 'char', dimensions: [20] },
-    { name: 'fc', type: 'uint8_t' },
-    { name: 'address', type: 'uint16_t' },
-    { name: 'local', type: 'uint16_t' },
-    { name: 'type', type: 'uint8_t' },
-    { name: 'flags', type: 'uint8_t' },
-    { name: 'registers', type: 'uint8_t' },
-    { name: 'decimals', type: 'uint8_t' },
-    { name: 'scale', type: 'float' },
-    { name: 'offset', type: 'float' },
-    { name: 'unit', type: 'char', dimensions: [8] },
-  ],
-  ModbusProfile: [
-    { name: 'key', type: 'uint8_t' },
-    { name: 'command', type: 'uint8_t' },
-    { name: 'version', type: 'uint16_t' },
-    { name: 'deviceCount', type: 'uint8_t' },
-    { name: 'pointCount', type: 'uint8_t' },
-    { name: 'reserved', type: 'uint8_t', dimensions: [2] },
-    { name: 'devices', type: 'ModbusDevice', dimensions: [8] },
-    { name: 'points', type: 'ModbusPoint', dimensions: [64] },
-  ],
-  ModbusBank: [
-    { name: 'key', type: 'uint8_t' },
-    { name: 'command', type: 'uint8_t' },
-    { name: 'start', type: 'uint16_t' },
-    { name: 'count', type: 'uint8_t' },
-    { name: 'quality', type: 'uint8_t' },
-    { name: 'cells', type: 'uint16_t', dimensions: [16] },
-  ],
-  ModbusRaw: [
-    { name: 'key', type: 'uint8_t' },
-    { name: 'command', type: 'uint8_t' },
-    { name: 'slave', type: 'uint8_t' },
-    { name: 'function', type: 'uint8_t' },
-    { name: 'address', type: 'uint16_t' },
-    { name: 'length', type: 'uint8_t' },
-    { name: 'autoCrc', type: 'uint8_t' },
-    { name: 'request', type: 'uint8_t', dimensions: [64] },
-    { name: 'requestLen', type: 'uint8_t' },
-    { name: 'response', type: 'uint8_t', dimensions: [64] },
-    { name: 'responseLen', type: 'uint8_t' },
-    { name: 'status', type: 'uint8_t' },
-    { name: 'reserved', type: 'uint8_t' },
-    { name: 'elapsed', type: 'uint32_t' },
-  ],
-  Modbus: [
-    { name: 'key', type: 'uint8_t' },
-    { name: 'command', type: 'uint8_t' },
-    { name: 'role', type: 'uint8_t' },
-    { name: 'address', type: 'uint8_t' },
-    { name: 'baud', type: 'uint32_t' },
-    { name: 'dataBits', type: 'uint8_t' },
-    { name: 'parity', type: 'uint8_t' },
-    { name: 'stopBits', type: 'uint8_t' },
-    { name: 'txPin', type: 'uint8_t' },
-    { name: 'rxPin', type: 'uint8_t' },
-    { name: 'dePin', type: 'int8_t' },
-    { name: 'status', type: 'uint8_t' },
-    { name: 'lastFunction', type: 'uint8_t' },
-    { name: 'lastAddress', type: 'uint8_t' },
-    { name: 'lastError', type: 'uint8_t' },
-    { name: 'requests', type: 'uint32_t' },
-    { name: 'errors', type: 'uint32_t' },
-    { name: 'point', type: 'uint8_t' },
-    { name: 'ok', type: 'uint8_t' },
-    { name: 'pad', type: 'uint8_t', dimensions: [2] },
-    { name: 'value', type: 'double' },
-    { name: 'text', type: 'char', dimensions: [16] },
+    { name: 'sdReady', type: 'uint8_t' },
+    { name: 'reserved', type: 'uint8_t', dimensions: [3] },
+    { name: 'sdTotal', type: 'uint32_t' },
+    { name: 'sdUsed', type: 'uint32_t' },
+    { name: 'sdFree', type: 'uint32_t' },
   ],
   ScriptCmd: [
     { name: 'key', type: 'uint8_t' },
@@ -457,24 +345,6 @@ export interface IMessage {
   text: string;
 }
 
-export interface IDallas {
-  key?: number;
-  command: TCommand;
-  index: number;
-  gpio: number;
-  address: number[];
-  temp: number;
-}
-
-export interface IBuffer {
-  key?: number;
-  empty: number;
-  head: number;
-  tail: number;
-  count: number;
-  data: number[];
-}
-
 export interface IDiscovery {
   key?: number;
   command: TCommand;
@@ -528,112 +398,11 @@ export interface IDevice {
   now: number;
   list: number;
   message: string;
-}
-
-export interface ISerialPort {
-  key?: number;
-  command: TCommand;
-  status: number;
-  enabled: number;
-  baud: number;
-  dataBits: number;
-  parity: number;
-  stopBits: number;
-  flags: number;
-  rxCount: number;
-  txCount: number;
-  rxLen: number;
-  txLen: number;
-  rx: number[];
-  tx: number[];
-}
-
-export interface IModbusDevice {
-  id: string;
-  name: string;
-  address: number;
-  enabled: number;
-  interval: number;
-  timeout: number;
-  retries: number;
-}
-
-export interface IModbusPoint {
-  device: number;
-  id: string;
-  name: string;
-  fc: number;
-  address: number;
-  local: number;
-  type: number;
-  flags: number;
-  registers: number;
-  decimals: number;
-  scale: number;
-  offset: number;
-  unit: string;
-}
-
-export interface IModbusProfile {
-  key?: number;
-  command: TCommand;
-  version: number;
-  deviceCount: number;
-  pointCount: number;
+  sdReady: number;
   reserved: number[];
-  devices: IModbusDevice[];
-  points: IModbusPoint[];
-}
-
-export interface IModbusBank {
-  key?: number;
-  command: TCommand;
-  start: number;
-  count: number;
-  quality: number;
-  cells: number[];
-}
-
-export interface IModbusRaw {
-  key?: number;
-  command: TCommand;
-  slave: number;
-  function: number;
-  address: number;
-  length: number;
-  autoCrc: number;
-  request: number[];
-  requestLen: number;
-  response: number[];
-  responseLen: number;
-  status: number;
-  reserved: number;
-  elapsed: number;
-}
-
-export interface IModbus {
-  key?: number;
-  command: TCommand;
-  role: number;
-  address: number;
-  baud: number;
-  dataBits: number;
-  parity: number;
-  stopBits: number;
-  txPin: number;
-  rxPin: number;
-  dePin: number;
-  status: number;
-  lastFunction: number;
-  lastAddress: number;
-  lastError: number;
-  requests: number;
-  errors: number;
-  point: number;
-  ok: number;
-  pad: number[];
-  value: number;
-  text: string;
+  sdTotal: number;
+  sdUsed: number;
+  sdFree: number;
 }
 
 export interface IScriptCmd {
@@ -666,17 +435,10 @@ export interface IMessageMap {
   EVENT: IEvent;
   PORT: IPort;
   MESSAGE: IMessage;
-  DALLAS: IDallas;
-  BUFFER: IBuffer;
   DEVICE: IDevice;
   DISCOVERY: IDiscovery;
-  MODBUS: IModbus;
-  MODBUSPROFILE: IModbusProfile;
-  MODBUSRAW: IModbusRaw;
   SCRIPTCMD: IScriptCmd;
   SCRIPTSTATUS: IScriptStatus;
-  SERIALPORT: ISerialPort;
-  MODBUSBANK: IModbusBank;
   CAMERA: ICamera;
 }
 
@@ -691,15 +453,8 @@ export type TMessage =
   | { key: typeof KEY.EVENT; object: IEvent }
   | { key: typeof KEY.PORT; object: IPort }
   | { key: typeof KEY.MESSAGE; object: IMessage }
-  | { key: typeof KEY.DALLAS; object: IDallas }
-  | { key: typeof KEY.BUFFER; object: IBuffer }
   | { key: typeof KEY.DEVICE; object: IDevice }
   | { key: typeof KEY.DISCOVERY; object: IDiscovery }
-  | { key: typeof KEY.MODBUS; object: IModbus }
-  | { key: typeof KEY.MODBUSPROFILE; object: IModbusProfile }
-  | { key: typeof KEY.MODBUSRAW; object: IModbusRaw }
   | { key: typeof KEY.SCRIPTCMD; object: IScriptCmd }
   | { key: typeof KEY.SCRIPTSTATUS; object: IScriptStatus }
-  | { key: typeof KEY.SERIALPORT; object: ISerialPort }
-  | { key: typeof KEY.MODBUSBANK; object: IModbusBank }
   | { key: typeof KEY.CAMERA; object: ICamera };

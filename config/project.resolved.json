@@ -4,7 +4,7 @@
     "name": "vuesp.cam",
     "board": "esp32",
     "buildProfile": "standard",
-    "firmwareVersion": "6.8.2",
+    "firmwareVersion": "6.8.3",
     "deviceName": "vuesp.cam",
     "defaultEnv": "esp32"
   },
@@ -12,9 +12,7 @@
     "dashboard": true,
     "discovery": true,
     "ethernet": false,
-    "modbus": false,
-    "script": true,
-    "serial": false
+    "script": true
   },
   "enabledModules": [
     "dashboard",
@@ -26,7 +24,7 @@
       "src/discovery",
       "src/runner"
     ],
-    "srcFilter": "+<*> -<tests/*> -<modbus/*> -<serial/*>"
+    "srcFilter": "+<*> -<tests/*>"
   },
   "web": {
     "pages": {

@@ -29,6 +29,15 @@ void setupSD() {
   mountSD();
 }
 
+void sdRememberPhoto(const String& path) {
+  if (!sdReady || !path.startsWith("/photos/")) return;
+  if (!SD_MMC.exists("/photos")) SD_MMC.mkdir("/photos");
+  File file = SD_MMC.open("/photos/.last", "w");
+  if (!file) return;
+  file.print(path);
+  file.close();
+}
+
 void loopSD(uint32_t now) {
   if (now - lastCheck < 10000) return;
   lastCheck = now;

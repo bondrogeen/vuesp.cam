@@ -683,12 +683,6 @@ export const installDemoRuntime = (): void => {
 				}
 				break;
 			}
-			case KEY.BUFFER:
-				send(socket, 'BUFFER', deviceState.buffer);
-				break;
-			case KEY.DALLAS:
-				for (const sensor of deviceState.dallas) send(socket, 'DALLAS', sensor);
-				break;
 			case KEY.DISCOVERY:
 				break;
 			case KEY.FILES: {

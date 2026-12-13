@@ -7,16 +7,14 @@ export const VUESP_CONFIG = {
     "name": "vuesp.cam",
     "board": "esp32",
     "buildProfile": "standard",
-    "firmwareVersion": "6.8.2",
+    "firmwareVersion": "6.8.3",
     "deviceName": "vuesp.cam"
   },
   "features": {
     "dashboard": true,
     "discovery": true,
     "ethernet": false,
-    "modbus": false,
-    "script": true,
-    "serial": false
+    "script": true
   },
   "network": {
     "wifi": {
@@ -219,21 +217,12 @@ export const VUESP_CONFIG = {
         "requires": null
       },
       {
-        "id": 14,
-        "name": "ds",
-        "minArgs": 1,
-        "maxArgs": 1,
-        "ret": "float",
-        "description": "Dallas temperature",
-        "requires": null
-      },
-      {
-        "id": 15,
-        "name": "dsCount",
+        "id": 16,
+        "name": "photo",
         "minArgs": 0,
-        "maxArgs": 0,
-        "ret": "uint",
-        "description": "Dallas sensor count",
+        "maxArgs": 1,
+        "ret": "int",
+        "description": "save camera frame to SD",
         "requires": null
       }
     ]

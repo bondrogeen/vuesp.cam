@@ -57,8 +57,7 @@ static const vuesp::bytecode::FunctionSpec kScriptFunctions[] = {
     {1, "fade", 3, 3, vuesp::bytecode::VALUE_INT, "PWM fade"},
     {2, "udp", 2, 2, vuesp::bytecode::VALUE_INT, "send UDP data"},
     {8, "udpData", 1, 1, vuesp::bytecode::VALUE_ANY, "read UDP payload"},
-    {14, "ds", 1, 1, vuesp::bytecode::VALUE_FLOAT, "Dallas temperature"},
-    {15, "dsCount", 0, 0, vuesp::bytecode::VALUE_UINT, "Dallas sensor count"},
+    {16, "photo", 0, 1, vuesp::bytecode::VALUE_INT, "save camera frame to SD"},
 };
 
 static const uint8_t kScriptEventCount =

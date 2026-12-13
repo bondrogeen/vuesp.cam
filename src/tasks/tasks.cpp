@@ -11,6 +11,10 @@ Scan scan = {KEY_SCAN, 0, 0, 0, 0, 0, ""};
 char safePass[32];
 Files files = {KEY_FILES, 0, 0, 0, 0, ""};
 Port port = {KEY_PORT, 0, 0, 0};
+
+static uint32_t infoClient = 0;
+static uint32_t fileClient = 0;
+
 Message message = {KEY_MESSAGE, MESSAGE_TYPE_LOG};
 
 void onWsEventTasks(void* arg, uint8_t* data, size_t len, uint32_t clientId, uint8_t task) {
@@ -35,9 +39,13 @@ void onWsEventTasks(void* arg, uint8_t* data, size_t len, uint32_t clientId, uin
     memcpy(&discovery, data, sizeof(discovery));
   }
 #endif
-  if (task == KEY_INFO && info->len == sizeof(infoFS)) {
-    diagSetDiagnostics(data[offsetof(Info, diagnostics)]);
+  if (task == KEY_INFO) {
+    infoClient = clientId;
+    if (info->len == sizeof(infoFS)) {
+      diagSetDiagnostics(data[offsetof(Info, diagnostics)]);
+    }
   }
+  if (task == KEY_FILES) fileClient = clientId;
 }
 
 #define FILE_LIST_BATCH 4
@@ -67,7 +75,7 @@ static bool fileListPoll() {
     files.size = fileEntry.size();
     files.isFile = !fileEntry.isDirectory();
     files.isDir = fileEntry.isDirectory();
-    wsSend((uint8_t*)&files, sizeof(files));
+    wsSendTo(fileClient, (uint8_t*)&files, sizeof(files));
     yield();
     fileEntry = fileRoot.openNextFile();
     count++;
@@ -173,7 +181,7 @@ void loopTask(uint32_t now) {
   if (tasks[KEY_INFO]) {
     getInfo(&infoFS);
     diagFillInfo(infoFS);
-    wsSend((uint8_t*)&infoFS, sizeof(infoFS));
+    wsSendTo(infoClient, (uint8_t*)&infoFS, sizeof(infoFS));
     tasks[KEY_INFO] = false;
   }
   if (tasks[KEY_FILES]) {

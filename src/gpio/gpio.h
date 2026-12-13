@@ -29,7 +29,6 @@ constexpr uint16_t PORT_ALL_NOT_DAC_AND_ADC =
 #define EVENT_REPEAT 2
 #define EVENT_CLICK 3
 
-#include <OneWire.h>
 
 #include "../init/init.h"
 #include "./add/fade.h"

@@ -29,11 +29,62 @@
       "group": "udp",
       "description": "Bytes, 64 max",
       "result": "array"
+    },
+    "DEF_CAM_QQVGA": {
+      "value": 0,
+      "group": "camera",
+      "description": "160×120",
+      "result": "number"
+    },
+    "DEF_CAM_QVGA": {
+      "value": 1,
+      "group": "camera",
+      "description": "320×240",
+      "result": "number"
+    },
+    "DEF_CAM_CIF": {
+      "value": 2,
+      "group": "camera",
+      "description": "400×296",
+      "result": "number"
+    },
+    "DEF_CAM_VGA": {
+      "value": 3,
+      "group": "camera",
+      "description": "640×480",
+      "result": "number"
+    },
+    "DEF_CAM_SVGA": {
+      "value": 4,
+      "group": "camera",
+      "description": "800×600",
+      "result": "number"
+    },
+    "DEF_CAM_HD": {
+      "value": 5,
+      "group": "camera",
+      "description": "1280×720",
+      "result": "number"
+    },
+    "DEF_CAM_SXGA": {
+      "value": 6,
+      "group": "camera",
+      "description": "1280×1024",
+      "result": "number"
+    },
+    "DEF_CAM_UXGA": {
+      "value": 7,
+      "group": "camera",
+      "description": "1600×1200",
+      "result": "number"
     }
   },
   "args": {
     "udpData": [
       "udp"
+    ],
+    "photo": [
+      "camera"
     ]
   }
 }

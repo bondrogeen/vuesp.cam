@@ -4,8 +4,8 @@
   "repository": "https://github.com/bondrogeen/vuesp.cam",
   "name": "vuesp.cam",
   "summary": "AI-Thinker ESP32-CAM with MJPEG streaming, JPEG snapshots and the local Vuesp web UI.",
-  "description": "## Vuesp CAM\n\nESP32-CAM на базе шаблона Vuesp 6.8: поток MJPEG `/stream`, одиночный снимок JPEG `/capture`, OV2640 в режиме QVGA 320×240, JPEG q12 и три буфера кадров в PSRAM. Камера занимает почти все GPIO, поэтому доступны только GPIO2, 4 (вспышка), 13 и 14; линии камеры, UART, PSRAM и strapping-пины показаны служебными.\n\nВеб-интерфейс локальный: главная страница с окном камеры, dashboard с кнопкой вспышки и управлением камерой, ScriptRunner, настройки, файловая система с microSD и drag & drop, GPIO, OTA и recovery. Прошивка собирается в PlatformIO env `esp32`.",
-  "descriptionEn": "## Vuesp CAM\n\nAI-Thinker ESP32-CAM built on the Vuesp 6.8 template: MJPEG stream at `/stream`, single JPEG snapshot at `/capture`, OV2640 in QVGA 320×240, JPEG q12 and three frame buffers in PSRAM. The camera uses almost every GPIO, so only GPIO2, GPIO4 (flash), GPIO13 and GPIO14 are available; camera lines, UART, PSRAM and strapping pins are shown as service ports.\n\nThe web UI is local: a home page with the camera view, a dashboard with a flash button and camera controls, ScriptRunner, settings, file system with microSD and drag & drop, GPIO, OTA and recovery. The firmware builds in PlatformIO env `esp32`.",
+  "description": "## Vuesp CAM\n\nESP32-CAM (AI-Thinker) на базе шаблона Vuesp 6.8.3: MJPEG-поток `/stream`, снимок JPEG `/capture`, OV2640 с разрешением до UXGA 1600×1200 (по умолчанию QVGA 320×240), JPEG q12, два буфера в PSRAM и XCLK 10 МГц. Камера занимает почти все GPIO, поэтому доступны GPIO2, 4 (вспышка), 13 и 14.\n\nВеб-интерфейс локальный: главная с камерой, полноэкранным режимом и сохранением кадра на SD в `/photos`, дашборд, ScriptRunner с функцией `photo(resolution)` и последним снимком по `/photos/last`, настройки, файловый менеджер LittleFS + SD с drag & drop, GPIO, OTA и recovery. Прошивка собирается в PlatformIO env `esp32`.",
+  "descriptionEn": "## Vuesp CAM\n\nAI-Thinker ESP32-CAM on the Vuesp 6.8.3 template: MJPEG stream at `/stream`, JPEG snapshot at `/capture`, OV2640 up to UXGA 1600×1200 (QVGA 320×240 by default), JPEG q12, two PSRAM frame buffers and 10 MHz XCLK. The camera uses almost every GPIO, so only GPIO2, GPIO4 (flash), GPIO13 and GPIO14 are available.\n\nThe web UI is local: a home page with camera preview, fullscreen and frame saving to SD in `/photos`, dashboard, ScriptRunner with `photo(resolution)` and the latest frame at `/photos/last`, settings, LittleFS + SD file manager with drag & drop, GPIO, OTA and recovery. The firmware builds in PlatformIO env `esp32`.",
   "screenshots": [
     "github/images/screen/dashboard.webp",
     "github/images/screen/settings.webp"
@@ -22,7 +22,7 @@
     "ov2640"
   ],
   "firmware": {
-    "version": "6.8.2",
+    "version": "6.8.3",
     "board": "esp32"
   },
   "links": {

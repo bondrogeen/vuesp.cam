@@ -11,16 +11,10 @@
 #include "./files/files.h"
 #include "./gpio/gpio.h"
 #include "./init/init.h"
-#if VUESP_SERIAL
-#include "./serial/serial.h"
-#endif
 #if VUESP_SCRIPT
 #include "./runner/bytecode/BytecodeService.h"
 #include "./runner/bytecode/ScriptProtocol.h"
 #include "./runner/runner.h"
-#endif
-#if VUESP_MODBUS
-#include "./modbus/modbus.h"
 #endif
 #include "./setup/serialSetup.h"
 #include "./tasks/tasks.h"
@@ -47,9 +41,6 @@ void setupFirst() {
   configStore.begin();
   setupFirstDevice();
   setupFirstGPIO();
-#if VUESP_MODBUS
-  setupFirstModbus();
-#endif
 }
 
 void setupDelay() {
@@ -66,12 +57,6 @@ void setupDelay() {
   setupDevice();
   setupCamera();
   setupSD();
-#if VUESP_MODBUS
-  setupModbus();
-#endif
-#if VUESP_SERIAL
-  setupSerial();
-#endif
   setupServer();
 #if VUESP_DISCOVERY
   setupDiscovery();
@@ -106,12 +91,6 @@ void loop() {
     loopDevice(now);
     loopCamera(now);
     loopSD(now);
-#if VUESP_MODBUS
-    loopModbus(now);
-#endif
-#if VUESP_SERIAL
-    loopSerial(now);
-#endif
     loopWiFi(now);
 #if VUESP_SCRIPT
     bytecodeService.loop(now);

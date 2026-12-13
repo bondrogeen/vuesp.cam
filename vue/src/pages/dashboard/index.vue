@@ -74,7 +74,6 @@ const { $t } = useLocale();
 const { dashboard, main, onSend } = useConnection((send) => {
   send(KEY.PORT, { gpio: 0, command: CMD.GET_ALL });
   send(KEY.DEVICE);
-  send(KEY.BUFFER);
   send(KEY.DISCOVERY, { command: CMD.GET });
 });
 
