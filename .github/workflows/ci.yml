@@ -36,20 +36,20 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Type check
-        run: npm run typecheck
+      - name: Check generated files, types and lint
+        run: npm run check
 
-      - name: Lint
-        run: npm run lint
-
-      - name: Build web
-        run: npm run build-web
+      - name: Check bytecode fixtures
+        run: npm run bytecode:check
 
       - name: Script compiler tests
         run: npm run test:script
 
-      - name: Check bytecode fixtures
-        run: node scripts/generators/bytecode-vectors.mjs --check
+      - name: Bytecode and data tests
+        run: npm run tests
+
+      - name: Build web
+        run: npm run build-web
 
       - name: Upload web artifact
         uses: actions/upload-artifact@v4
